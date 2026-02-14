@@ -49,7 +49,8 @@ func main() {
 	defer conn.Close()
 	log.Info("RabbitMQ connection", slog.Any("action", "rabbit_connected"))
 
-	handler := handler.New()
+	rideServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.RideService)
+	handler := handler.New(rideServiceAddr)
 
 	// TODO: init service
 
@@ -80,15 +81,16 @@ func ListenAndServeWithShutdown(log *slog.Logger, handler *handler.Handler) {
 	server := http.Server{
 		Handler: handler.Router(),
 
-		Addr: ":3000",
+		Addr: handler.Addr,
 
-		ReadTimeout:  5,
-		WriteTimeout: 8,
-		IdleTimeout:  10,
+		// TODO: in config
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 8 * time.Second,
+		IdleTimeout:  10 * time.Second,
 	}
 
 	go func() {
-		log.Info("Start server", slog.Any("port", ":3000"))
+		log.Info("Start server", slog.Any("port", handler.Addr))
 		err := server.ListenAndServe()
 		if err != nil && err != http.ErrServerClosed {
 			log.Error("Server error", slog.Any("server", err))

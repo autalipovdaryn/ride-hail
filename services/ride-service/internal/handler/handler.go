@@ -3,16 +3,20 @@ package handler
 import "net/http"
 
 type Handler struct {
+	Addr string
 	// srv Service
 }
 
-func New() *Handler {
-	return &Handler{}
+func New(addr string) *Handler {
+	return &Handler{
+		Addr: addr,
+	}
 }
 
 func (h *Handler) Router() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/rides", h.CreateRide)
+	mux.HandleFunc("/rides/{ride_id}/cancel", h.CancelRide)
 	return mux
 }
 
