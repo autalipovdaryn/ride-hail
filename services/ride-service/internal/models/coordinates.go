@@ -3,16 +3,16 @@ package models
 import "math"
 
 type Coordinates struct {
-	ID              string
-	EntityID        string
-	EntityType      entityType
-	Address         string
-	Latitude        float64
-	Longitude       float64
-	Fare            int64
-	DistanceKM      float64
-	DurationMinutes int
-	IsCurrent       bool
+	ID string
+
+	EntityID   string
+	EntityType entityType
+
+	Address   string
+	Latitude  float64
+	Longitude float64
+
+	IsCurrent bool
 }
 
 type entityType string

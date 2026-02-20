@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ridehail_user
+      POSTGRES_PASSWORD: ridehail_pass
+      POSTGRES_DB: ridehail_db
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ridehail_user -d ridehail_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  ride-migrate:
+    image: migrate/migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./services/ride-service/migrations:/migrations
+    command:
+      [
+        "-path", "/migrations",
+        "-database", "postgres://ridehail_user:ridehail_pass@db:5432/ridehail_db?sslmode=disable&x-migrations-table=ride_schema_migrations",
+        "up"
+      ]
+    restart: on-failure
+
+volumes:
+  pgdata:

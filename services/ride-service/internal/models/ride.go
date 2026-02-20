@@ -1,14 +1,21 @@
 package models
 
 type Ride struct {
-	ID                      string
-	RideNumber              string
-	PassengerID             string
-	DriverID                string
-	Type                    vehicleType
-	Status                  rideStatus
-	Priority                int
-	FinalFare               int64
+	ID         string
+	RideNumber string
+
+	PassengerID string
+	DriverID    string
+
+	Type     vehicleType
+	Status   rideStatus
+	Priority int
+
+	EstimatedFare   int64
+	FinalFare       int64
+	DistanceKM      float64
+	DurationMinutes int
+
 	PickupCoordinateID      string
 	DestinationCoordinateID string
 }
