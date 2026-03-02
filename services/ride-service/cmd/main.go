@@ -14,12 +14,18 @@ import (
 	"ride-service/internal/config"
 	"ride-service/internal/handler"
 	"ride-service/internal/logger"
+	"ride-service/internal/provider"
+	"ride-service/internal/repository/users"
+	"ride-service/internal/service/auth"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
 func main() {
+	config_path := os.Getenv("CONFIG_PATH")
+	_ = config_path
+	secret := os.Getenv("Secret_JWT")
 	cfg := config.MustLoad("./config/config.yaml")
 
 	log := logger.SetupLogger("dev")
@@ -34,8 +40,6 @@ func main() {
 	defer db.Close()
 	log.Info("DB connection", slog.Any("action", "db_connected"))
 
-	_ = db
-
 	url := fmt.Sprintf(
 		"amqp://%s:%s@%s:%d/",
 		cfg.RabbitMQ.User, cfg.RabbitMQ.Password, cfg.RabbitMQ.Host, cfg.RabbitMQ.Port,
@@ -49,8 +53,14 @@ func main() {
 	defer conn.Close()
 	log.Info("RabbitMQ connection", slog.Any("action", "rabbit_connected"))
 
+	userRepository := users.NewUserRepository(db)
+
+	jwt := provider.NewJwtProvider(secret, 15*time.Minute)
+
+	userService := auth.NewService(userRepository, jwt)
+
 	rideServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.RideService)
-	handler := handler.New(rideServiceAddr)
+	handler := handler.New(rideServiceAddr, userService, log)
 
 	// TODO: init service
 

@@ -1,27 +1,42 @@
 package models
 
+import "fmt"
+
 type User struct {
 	ID string
 
 	Email        string
-	Role         userRole
-	Status       userStatus
+	Role         UserRole
+	Status       UserStatus
 	PasswordHash string
 	Attrs        []byte
 }
 
-type userRole string
+type UserRole string
 
 const (
-	userRolePASSENGER = "PASSENGER"
-	userRoleDRIVER    = "DRIVER"
-	userRoleADMIN     = "ADMIN"
+	UserRolePASSENGER UserRole = "PASSENGER"
+	UserRoleDRIVER    UserRole = "DRIVER"
+	UserRoleADMIN     UserRole = "ADMIN"
 )
 
-type userStatus string
+func ParseRole(role string) (UserRole, error) {
+	switch role {
+	case string(UserRolePASSENGER):
+		return UserRolePASSENGER, nil
+	case string(UserRoleDRIVER):
+		return UserRoleDRIVER, nil
+	case string(UserRoleADMIN):
+		return UserRoleADMIN, nil
+	default:
+		return "", fmt.Errorf("invalid user role: %v", role)
+	}
+}
+
+type UserStatus string
 
 const (
-	userStatusACTIVE   = "ACTIVE"
-	userStatusINACTIVE = "INACTIVE"
-	userStatusBANNED   = "BANNED"
+	UserStatusACTIVE   UserStatus = "ACTIVE"
+	UserStatusINACTIVE UserStatus = "INACTIVE"
+	UserStatusBANNED   UserStatus = "BANNED"
 )

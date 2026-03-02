@@ -1,0 +1,133 @@
+package handler
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/mail"
+	errs "ride-service/internal/errors"
+)
+
+func IsValidEmail(email string) bool {
+	_, err := mail.ParseAddress(email)
+	return err == nil
+}
+
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+
+	var input struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "invalid input", http.StatusBadRequest)
+		return
+	}
+
+	if !IsValidEmail(input.Email) {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "invalid email", http.StatusBadRequest)
+		return
+	}
+
+	if input.Password == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "password must not be empty", http.StatusBadRequest)
+		return
+	}
+
+	userId, token, err := h.userService.LoginUser(r.Context(), input.Email, input.Password)
+	if err != nil {
+		switch {
+		case errors.Is(err, errs.ErrNotFound):
+			w.WriteHeader(http.StatusNotFound)
+			http.NotFound(w, r)
+			return
+		case errors.Is(err, errs.ErrInvalidPassword):
+			w.WriteHeader(http.StatusBadRequest)
+			http.Error(w, "invalid password", http.StatusBadRequest)
+			return
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+			http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+			return
+		}
+	}
+
+	var output struct {
+		UserId      string `json:"id"`
+		AccessToken string `json:"access_token"`
+	}
+	output.UserId = userId
+	output.AccessToken = token
+
+	if err := json.NewEncoder(w).Encode(output); err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Encode message error"})
+		return
+	}
+}
+
+func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]string{"error": http.StatusText(http.StatusMethodNotAllowed)})
+		return
+	}
+
+	var input struct {
+		Email    string `json:"email"`
+		Role     string `json:"role"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]string{"error": "invalid input"})
+		return
+	}
+
+	if !IsValidEmail(input.Email) {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "invalid email", http.StatusBadRequest)
+		return
+	}
+
+	if input.Password == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "password must not be empty", http.StatusBadRequest)
+		return
+	}
+
+	if input.Role == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "role must not be empty", http.StatusBadRequest)
+		return
+	}
+
+	userId, accessToken, err := h.userService.RegisterUser(r.Context(), input.Email, input.Role, input.Password)
+	if err != nil {
+		h.log.Error("Create User error", slog.Any("error", err))
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Create user error"})
+		return
+	}
+
+	var output struct {
+		UserId      string `json:"id"`
+		AccessToken string `json:"access_token"`
+	}
+
+	output.UserId = userId
+	output.AccessToken = accessToken
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+
+	if err = json.NewEncoder(w).Encode(output); err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Encode message error"})
+		return
+	}
+}
