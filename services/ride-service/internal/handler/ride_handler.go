@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"time"
 )
@@ -9,7 +10,7 @@ import (
 func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]string{"error": http.StatusText(http.StatusMethodNotAllowed)})
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
@@ -26,38 +27,57 @@ func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"error": http.StatusText(http.StatusBadRequest)})
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
 
-	// TODO: call service: resp := service(req)
+	ride, err := h.rideService.CreateRide(r.Context(), req)
+	if err != nil {
+		h.log.Error("Create ride error", slog.Any("error", err))
+		w.WriteHeader(http.StatusInternalServerError)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
 
 	var resp struct {
 		RideID                   string  `json:"ride_id"`
 		RideNumber               string  `json:"ride_number"`
 		Status                   string  `json:"status"`
 		EstimatedFare            float64 `json:"estimated_fare"`
-		EstimatedDurationMinutes int     `json:"estimated_duration_minutes"`
+		EstimatedDurationMinutes float64 `json:"estimated_duration_minutes"`
 		EstimatedDistanceKm      float64 `json:"estimated_distance_km"`
 	}
+
+	resp.RideID = ride.ID
+	resp.RideNumber = ride.RideNumber
+	resp.Status = string(ride.Status)
+	resp.EstimatedFare = float64(ride.EstimatedFare) / 100.0
+	resp.EstimatedDurationMinutes = ride.DurationMinutes
+	resp.EstimatedDistanceKm = ride.DistanceKM
 
 	w.Header().Set("Content-Type", "application/json")
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(resp)
+	if err = json.NewEncoder(w).Encode(resp); err != nil {
+		h.log.Error("Encode message error", slog.Any("error", err))
+		w.WriteHeader(http.StatusInternalServerError)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	h.log.Info("order requested")
 }
 
 func (h *Handler) CancelRide(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]string{"error": http.StatusText(http.StatusMethodNotAllowed)})
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
 	rideId := r.PathValue("ride_id")
 	if rideId == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"error": http.StatusText(http.StatusBadRequest)})
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
 
@@ -67,7 +87,7 @@ func (h *Handler) CancelRide(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"error": http.StatusText(http.StatusBadRequest)})
+		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
 

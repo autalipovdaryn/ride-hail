@@ -15,8 +15,12 @@ import (
 	"ride-service/internal/handler"
 	"ride-service/internal/logger"
 	"ride-service/internal/provider"
+	"ride-service/internal/repository/coordinates"
+	rideRepo "ride-service/internal/repository/ride"
+	ridenumber "ride-service/internal/repository/ride_number"
 	"ride-service/internal/repository/users"
 	"ride-service/internal/service/auth"
+	rideSrv "ride-service/internal/service/ride"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -54,13 +58,16 @@ func main() {
 	log.Info("RabbitMQ connection", slog.Any("action", "rabbit_connected"))
 
 	userRepository := users.NewUserRepository(db)
-
 	jwt := provider.NewJwtProvider(secret, 15*time.Minute)
-
 	userService := auth.NewService(userRepository, jwt)
 
+	rideNumberRepository := ridenumber.NewRideNumberRepository(db)
+	coordinatesRepository := coordinates.NewCoordinatesRepository(db)
+	rideRepository := rideRepo.NewRideRepository(db)
+	rideService := rideSrv.NewService(db, rideNumberRepository, coordinatesRepository, rideRepository)
+
 	rideServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.RideService)
-	handler := handler.New(rideServiceAddr, userService, log)
+	handler := handler.New(rideServiceAddr, userService, rideService, log)
 
 	// TODO: init service
 
@@ -83,6 +90,9 @@ func openDB(dsn string) (*sql.DB, error) {
 	if err = db.PingContext(pingCtx); err != nil {
 		return nil, err
 	}
+	db.SetMaxOpenConns(200)
+	db.SetMaxIdleConns(100)
+	db.SetConnMaxLifetime(5 * time.Minute)
 
 	return db, nil
 }

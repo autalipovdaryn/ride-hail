@@ -1,5 +1,7 @@
 package models
 
+import "fmt"
+
 type Ride struct {
 	ID         string
 	RideNumber string
@@ -14,7 +16,7 @@ type Ride struct {
 	EstimatedFare   int64
 	FinalFare       int64
 	DistanceKM      float64
-	DurationMinutes int
+	DurationMinutes float64
 
 	PickupCoordinateID      string
 	DestinationCoordinateID string
@@ -23,10 +25,23 @@ type Ride struct {
 type vehicleType string
 
 const (
-	VehicleTypeECONOMY       vehicleType = "ECONOMY"
-	VehicleTypePREMIUM       vehicleType = "PREMIUM"
-	VehicleTypeXLvehicleType             = "XL"
+	VehicleTypeECONOMY vehicleType = "ECONOMY"
+	VehicleTypePREMIUM vehicleType = "PREMIUM"
+	VehicleTypeXL      vehicleType = "XL"
 )
+
+func ParseVehicleType(t string) (vehicleType, error) {
+	switch t {
+	case string(VehicleTypeECONOMY):
+		return VehicleTypeECONOMY, nil
+	case string(VehicleTypePREMIUM):
+		return VehicleTypePREMIUM, nil
+	case string(VehicleTypeXL):
+		return VehicleTypeXL, nil
+	default:
+		return "", fmt.Errorf("invalid vehicle type: %v", t)
+	}
+}
 
 type rideStatus string
 

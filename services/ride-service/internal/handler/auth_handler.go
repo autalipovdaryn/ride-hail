@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/mail"
 	errs "ride-service/internal/errors"
+	"ride-service/internal/models"
 )
 
 func IsValidEmail(email string) bool {
@@ -94,15 +95,15 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if input.Password == "" {
+	if input.Role != string(models.UserRolePASSENGER) {
 		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "password must not be empty", http.StatusBadRequest)
+		http.Error(w, "invalid role", http.StatusBadRequest)
 		return
 	}
 
-	if input.Role == "" {
+	if input.Password == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "role must not be empty", http.StatusBadRequest)
+		http.Error(w, "password must not be empty", http.StatusBadRequest)
 		return
 	}
 
