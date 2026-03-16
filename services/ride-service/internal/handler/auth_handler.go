@@ -111,7 +111,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.log.Error("Create User error", slog.Any("error", err))
 		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]string{"error": "Create user error"})
+		json.NewEncoder(w).Encode(map[string]string{"error": "registration error"})
 		return
 	}
 

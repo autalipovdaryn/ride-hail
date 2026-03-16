@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -15,11 +16,15 @@ import (
 	"ride-service/internal/handler"
 	"ride-service/internal/logger"
 	"ride-service/internal/provider"
+	"ride-service/internal/publisher"
 	"ride-service/internal/repository/coordinates"
+	outboxRepo "ride-service/internal/repository/outbox"
 	rideRepo "ride-service/internal/repository/ride"
+	rideevent "ride-service/internal/repository/ride_event"
 	ridenumber "ride-service/internal/repository/ride_number"
 	"ride-service/internal/repository/users"
 	"ride-service/internal/service/auth"
+	outboxSrv "ride-service/internal/service/outbox"
 	rideSrv "ride-service/internal/service/ride"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -30,9 +35,15 @@ func main() {
 	config_path := os.Getenv("CONFIG_PATH")
 	_ = config_path
 	secret := os.Getenv("Secret_JWT")
+
 	cfg := config.MustLoad("./config/config.yaml")
 
 	log := logger.SetupLogger("dev")
+
+	if secret == "" {
+		log.Error("secret key is empty")
+		os.Exit(1)
+	}
 
 	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable", cfg.Database.User, cfg.Database.Password, cfg.Database.Host, cfg.Database.Port, cfg.Database.Database)
 
@@ -57,47 +68,38 @@ func main() {
 	defer conn.Close()
 	log.Info("RabbitMQ connection", slog.Any("action", "rabbit_connected"))
 
+	// TODO: init publisher
+	pub, err := publisher.New(conn)
+	if err != nil {
+		log.Error("Init publisher error", slog.Any("error", err), slog.String("stack", string(debug.Stack())))
+		os.Exit(1)
+	}
+
+	// TODO: init consumer
+
 	userRepository := users.NewUserRepository(db)
 	jwt := provider.NewJwtProvider(secret, 15*time.Minute)
 	userService := auth.NewService(userRepository, jwt)
 
 	rideNumberRepository := ridenumber.NewRideNumberRepository(db)
+	rideEventRepository := rideevent.NewRideEventRepository(db)
 	coordinatesRepository := coordinates.NewCoordinatesRepository(db)
+	outboxRepository := outboxRepo.NewOutboxRepository(db)
 	rideRepository := rideRepo.NewRideRepository(db)
-	rideService := rideSrv.NewService(db, rideNumberRepository, coordinatesRepository, rideRepository)
+
+	outboxService := outboxSrv.NewService(db, pub, outboxRepository, log)
+
+	outboxCtx, outboxCtxCancel := context.WithCancel(context.Background())
+
+	go outboxService.OutboxWorker(outboxCtx)
+
+	rideService := rideSrv.NewService(db, rideNumberRepository, rideEventRepository, userRepository, coordinatesRepository, rideRepository, outboxRepository)
 
 	rideServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.RideService)
 	handler := handler.New(rideServiceAddr, userService, rideService, log)
 
-	// TODO: init service
-
-	// TODO: init consumer
-
-	// TODO: init publisher
-
 	// TODO: start server
-	ListenAndServeWithShutdown(log, handler)
-}
 
-func openDB(dsn string) (*sql.DB, error) {
-	db, err := sql.Open("pgx", dsn)
-	if err != nil {
-		return nil, err
-	}
-
-	pingCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err = db.PingContext(pingCtx); err != nil {
-		return nil, err
-	}
-	db.SetMaxOpenConns(200)
-	db.SetMaxIdleConns(100)
-	db.SetConnMaxLifetime(5 * time.Minute)
-
-	return db, nil
-}
-
-func ListenAndServeWithShutdown(log *slog.Logger, handler *handler.Handler) {
 	server := http.Server{
 		Handler: handler.Router(),
 
@@ -122,10 +124,36 @@ func ListenAndServeWithShutdown(log *slog.Logger, handler *handler.Handler) {
 
 	<-shutdown
 	log.Info("Shutting down server")
-	err := server.Shutdown(context.TODO())
+
+	outboxCtxCancel()
+
+	err = server.Shutdown(context.TODO())
 	if err != nil {
 		log.Error("Shutdown error", slog.Any("error", err))
 		return
 	}
 	log.Info("Gracefull shutdown")
+
+}
+
+func openDB(dsn string) (*sql.DB, error) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return nil, err
+	}
+
+	pingCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err = db.PingContext(pingCtx); err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(200)
+	db.SetMaxIdleConns(100)
+	db.SetConnMaxLifetime(5 * time.Minute)
+
+	return db, nil
+}
+
+func ListenAndServeWithShutdown(log *slog.Logger, handler *handler.Handler) {
+
 }

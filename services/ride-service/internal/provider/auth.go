@@ -1,6 +1,7 @@
 package provider
 
 import (
+	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
 	"time"
 
@@ -38,4 +39,18 @@ func (j *jwtProvider) GenerateToken(userId string, role models.UserRole) (string
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(j.secret)
+}
+
+func (j *jwtProvider) ParseToken(tokenStr string) (string, models.UserRole, error) {
+	token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(t *jwt.Token) (any, error) { return j.secret, nil })
+	if err != nil {
+		return "", models.UserRoleNull, err
+	}
+
+	claims, ok := token.Claims.(*CustomClaims)
+	if !ok || !token.Valid {
+		return "", models.UserRoleNull, errs.ErrInvalidToken
+	}
+
+	return claims.UserId, claims.Role, nil
 }

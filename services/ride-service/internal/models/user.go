@@ -18,6 +18,7 @@ const (
 	UserRolePASSENGER UserRole = "PASSENGER"
 	UserRoleDRIVER    UserRole = "DRIVER"
 	UserRoleADMIN     UserRole = "ADMIN"
+	UserRoleNull      UserRole = ""
 )
 
 func ParseRole(role string) (UserRole, error) {

@@ -10,11 +10,12 @@ import (
 
 type userRepository interface {
 	CreateUser(ctx context.Context, user models.User) (string, error)
-	GetUser(ctx context.Context, email string) (models.User, error)
+	GetUserByEmail(ctx context.Context, email string) (models.User, error)
 }
 
 type tokenProvider interface {
 	GenerateToken(userId string, role models.UserRole) (string, error)
+	ParseToken(tokenStr string) (string, models.UserRole, error)
 }
 
 type authService struct {
@@ -29,8 +30,12 @@ func NewService(repo userRepository, provider tokenProvider) *authService {
 	}
 }
 
+func (s *authService) CheckToken(tokenStr string) (string, models.UserRole, error) {
+	return s.jwtProvider.ParseToken(tokenStr)
+}
+
 func (s *authService) LoginUser(ctx context.Context, email, password string) (string, string, error) {
-	user, err := s.repository.GetUser(ctx, email)
+	user, err := s.repository.GetUserByEmail(ctx, email)
 	if err != nil {
 		return "", "", err
 	}

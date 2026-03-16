@@ -3,12 +3,26 @@ package ride
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"math"
 	"ride-service/internal/models"
 )
 
+type outboxRepository interface {
+	InsertOutboxEvent(ctx context.Context, tx *sql.Tx, event models.OutboxEvent) error
+}
+
 type numberRepository interface {
 	GetRideNumber(ctx context.Context, tx *sql.Tx) (string, error)
+}
+
+type eventRepository interface {
+	SetRideEvent(ctx context.Context, tx *sql.Tx, rideEvent models.RideEvent) error
+}
+
+type userRepository interface {
+	GetUserByID(ctx context.Context, tx *sql.Tx, id string) (models.User, error)
 }
 
 type coordinateRepository interface {
@@ -22,16 +36,22 @@ type rideRepository interface {
 type service struct {
 	db             *sql.DB
 	rideNumberRepo numberRepository
+	eventRepo      eventRepository
+	userRepo       userRepository
 	coordinateRepo coordinateRepository
 	rideRepo       rideRepository
+	outboxRepo     outboxRepository
 }
 
-func NewService(db *sql.DB, rideNumberRepo numberRepository, coordinateRepo coordinateRepository, rideRepo rideRepository) *service {
+func NewService(db *sql.DB, rideNumberRepo numberRepository, eventRepo eventRepository, userRepo userRepository, coordinateRepo coordinateRepository, rideRepo rideRepository, outboxRepo outboxRepository) *service {
 	return &service{
 		db:             db,
 		rideNumberRepo: rideNumberRepo,
+		eventRepo:      eventRepo,
+		userRepo:       userRepo,
 		coordinateRepo: coordinateRepo,
 		rideRepo:       rideRepo,
+		outboxRepo:     outboxRepo,
 	}
 }
 
@@ -44,7 +64,7 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 	DestinationLongitude float64 `json:"destination_longitude"`
 	DestinationAddress   string  `json:"destination_address"`
 	RideType             string  `json:"ride_type"`
-}) (models.Ride, error) {
+}, reqId string) (models.Ride, error) {
 
 	vType, err := models.ParseVehicleType(req.RideType)
 	if err != nil {
@@ -55,9 +75,28 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 
 	durationMin := CalculateDurationMinutes(distanceKm, 40)
 
-	fare := CalculateFare(distanceKm, durationMin, req.RideType)
+	floatFare := CalculateFare(distanceKm, durationMin, req.RideType)
+	intFare := fareToInt(floatFare)
 
-	priority := SetPriority(fare)
+	priority := SetPriority(intFare)
+
+	pickupCoordinate := models.Coordinates{
+		EntityID:   req.PassengerID,
+		EntityType: models.EntityTypePassenger,
+		Address:    req.PickupAddress,
+		Latitude:   req.PickupLatitude,
+		Longitude:  req.PickupLongitude,
+		IsCurrent:  true,
+	}
+
+	destinationCoordinate := models.Coordinates{
+		EntityID:   req.PassengerID,
+		EntityType: models.EntityTypePassenger,
+		Address:    req.DestinationAddress,
+		Latitude:   req.DestinationLatitude,
+		Longitude:  req.DestinationLongitude,
+		IsCurrent:  true,
+	}
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -70,27 +109,16 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 		return models.Ride{}, err
 	}
 
-	pickupCoordinate := models.Coordinates{
-		EntityID:   req.PassengerID,
-		EntityType: models.EntityTypePassenger,
-		Address:    req.PickupAddress,
-		Latitude:   req.PickupLatitude,
-		Longitude:  req.PickupLongitude,
-		IsCurrent:  true,
+	_, err = s.userRepo.GetUserByID(ctx, tx, req.PassengerID)
+	if err != nil {
+		return models.Ride{}, err
 	}
 
 	pickupCoordinatesId, err := s.coordinateRepo.SetCoordinates(ctx, tx, pickupCoordinate)
 	if err != nil {
 		return models.Ride{}, err
 	}
-	destinationCoordinate := models.Coordinates{
-		EntityID:   req.PassengerID,
-		EntityType: models.EntityTypePassenger,
-		Address:    req.DestinationAddress,
-		Latitude:   req.DestinationLatitude,
-		Longitude:  req.DestinationLongitude,
-		IsCurrent:  true,
-	}
+
 	destinationCoordinateId, err := s.coordinateRepo.SetCoordinates(ctx, tx, destinationCoordinate)
 	if err != nil {
 		return models.Ride{}, err
@@ -105,7 +133,7 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 		Status:   models.RideStatusREQUESTED,
 		Priority: priority,
 
-		EstimatedFare:   fare,
+		EstimatedFare:   intFare,
 		DistanceKM:      distanceKm,
 		DurationMinutes: durationMin,
 
@@ -118,6 +146,51 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 		return models.Ride{}, err
 	}
 
+	eventData, err := json.Marshal(map[string]string{"status": models.EventTypeRIDE_REQUESTED})
+	if err != nil {
+		return models.Ride{}, err
+	}
+
+	event := models.RideEvent{
+		RideID:    rideId,
+		Type:      models.EventTypeRIDE_REQUESTED,
+		EventData: eventData,
+	}
+
+	if err = s.eventRepo.SetRideEvent(ctx, tx, event); err != nil {
+		return models.Ride{}, err
+	}
+
+	msg := msgRideTopic{
+		RideID:     rideId,
+		RideNumber: rideNumber,
+		PickupLocation: location{
+			Lat:     req.PickupLatitude,
+			Lon:     req.PickupLongitude,
+			Address: req.PickupAddress,
+		},
+		DistanceLocation: location{
+			Lat:     req.DestinationLatitude,
+			Lon:     req.DestinationLongitude,
+			Address: req.DestinationAddress,
+		},
+		RideType:       req.RideType,
+		EstimatedFare:  floatFare,
+		DistanceKM:     ride.DistanceKM,
+		TimeoutSeconds: 30,
+		CorrelationId:  reqId,
+	}
+	body, err := json.Marshal(msg)
+	outboxEvent := models.OutboxEvent{
+		EventType:  models.EventTypeRIDE_REQUESTED,
+		RoutingKey: fmt.Sprintf("ride.request.%v", ride.Type),
+		Payload:    body,
+		Status:     "PENDING",
+	}
+	if err = s.outboxRepo.InsertOutboxEvent(ctx, tx, outboxEvent); err != nil {
+		return models.Ride{}, err
+	}
+
 	if err = tx.Commit(); err != nil {
 		return models.Ride{}, err
 	}
@@ -126,6 +199,39 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 
 	return ride, nil
 }
+
+type msgRideTopic struct {
+	RideID           string   `json:"ride_id"`
+	RideNumber       string   `json:"ride_number"`
+	PickupLocation   location `json:"pickup_location"`
+	DistanceLocation location `json:"destination_location"`
+	RideType         string   `json:"ride_type"`
+	EstimatedFare    float64  `json:"estimated_fare"`
+	DistanceKM       float64  `json:"max_distance_km"`
+	TimeoutSeconds   int8     `json:"timeout_seconds"`
+	CorrelationId    string   `json:"correlation_id"`
+}
+
+type location struct {
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lng"`
+	Address string  `json:"address"`
+}
+
+/*
+
+
+
+
+
+
+
+
+
+
+
+
+ */
 
 func SetPriority(fare int64) int {
 	switch {
@@ -169,6 +275,7 @@ func Haversine(lat1, lon1, lat2, lon2 float64) float64 {
 	c := 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
 	haversineDistance := EarthRadiusKm * c
 	realDistance := haversineDistance * 1.2 // +20% поправка на дороги
+
 	return realDistance
 }
 
@@ -194,7 +301,7 @@ func CalculateDurationMinutes(distanceKm float64, speedKmh float64) float64 {
 
  */
 
-func CalculateFare(distanceKm float64, durationMin float64, rideType string) int64 {
+func CalculateFare(distanceKm float64, durationMin float64, rideType string) float64 {
 	var base, perKm, perMin float64
 
 	switch rideType {
@@ -205,10 +312,10 @@ func CalculateFare(distanceKm float64, durationMin float64, rideType string) int
 	case "XL":
 		base, perKm, perMin = 1000, 150, 75
 	}
+	var fare float64
+	fare = base + (distanceKm * perKm) + (durationMin * perMin)
 
-	fare := base + (distanceKm * perKm) + (durationMin * perMin)
-
-	return fareToInt(fare)
+	return fare
 }
 func fareToInt(price float64) int64 {
 	// if math.IsNaN(price) || math.IsInf(price, 0) {

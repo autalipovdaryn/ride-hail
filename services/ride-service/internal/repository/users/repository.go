@@ -17,6 +17,30 @@ func NewUserRepository(db *sql.DB) *repository {
 	return &repository{DB: db}
 }
 
+func (r *repository) GetUserByID(ctx context.Context, tx *sql.Tx, id string) (models.User, error) {
+	const op = "repository.users.GetUserByID"
+
+	stmt := `
+	SELECT id, email, role, status FROM users
+	WHERE id = $1;
+	`
+
+	user := models.User{}
+	if err := tx.QueryRowContext(ctx, stmt, id).Scan(
+		&user.ID,
+		&user.Email,
+		&user.Role,
+		&user.Status,
+	); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return models.User{}, errs.ErrNotFound
+		}
+		return models.User{}, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return user, nil
+}
+
 func (r *repository) CreateUser(ctx context.Context, user models.User) (string, error) {
 	const op = "repository.users.CreateUser"
 
@@ -31,7 +55,7 @@ func (r *repository) CreateUser(ctx context.Context, user models.User) (string, 
 	return id, nil
 }
 
-func (r *repository) GetUser(ctx context.Context, email string) (models.User, error) {
+func (r *repository) GetUserByEmail(ctx context.Context, email string) (models.User, error) {
 	const op = "repository.users.CheckUser"
 
 	stmt := `

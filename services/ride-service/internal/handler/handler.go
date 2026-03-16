@@ -10,6 +10,7 @@ import (
 type UserService interface {
 	RegisterUser(ctx context.Context, email, role, password string) (string, string, error)
 	LoginUser(ctx context.Context, email, password string) (string, string, error)
+	CheckToken(tokenStr string) (string, models.UserRole, error)
 }
 
 type RideService interface {
@@ -22,7 +23,7 @@ type RideService interface {
 		DestinationLongitude float64 `json:"destination_longitude"`
 		DestinationAddress   string  `json:"destination_address"`
 		RideType             string  `json:"ride_type"`
-	}) (models.Ride, error)
+	}, reqId string) (models.Ride, error)
 }
 
 type Handler struct {
@@ -44,12 +45,14 @@ func New(addr string, userService UserService, rideService RideService, log *slo
 func (h *Handler) Router() *http.ServeMux {
 	mux := http.NewServeMux()
 	// auth
-	mux.HandleFunc("/rides/users/rigister", h.Register)
-	mux.HandleFunc("/rides/users/login", h.Login)
+
+	mux.Handle("/rides/users/rigister", h.Recovery(h.LogRequest(http.HandlerFunc(h.Register))))
+	mux.Handle("/rides/users/login", h.Recovery(h.LogRequest(http.HandlerFunc(h.Login))))
 
 	// ride
-	mux.HandleFunc("/rides", h.CreateRide)
-	mux.HandleFunc("/rides/{ride_id}/cancel", h.CancelRide)
+
+	mux.Handle("POST /rides", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.CreateRide)))))
+	mux.Handle("/rides/{ride_id}/cancel", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.CancelRide)))))
 
 	return mux
 }

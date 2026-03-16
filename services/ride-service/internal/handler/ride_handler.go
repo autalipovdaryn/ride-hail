@@ -1,16 +1,19 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
+	errs "ride-service/internal/errors"
 	"time"
 )
 
 func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -31,8 +34,16 @@ func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ride, err := h.rideService.CreateRide(r.Context(), req)
+	reqId := getContextStringValueWithDefault(r.Context(), contextKeyReqId)
+
+	ride, err := h.rideService.CreateRide(r.Context(), req, reqId)
 	if err != nil {
+		if errors.Is(err, errs.ErrNotFound) {
+			h.log.Error("user not found", slog.Any("error", err))
+			w.WriteHeader(http.StatusNotFound)
+			http.NotFound(w, r)
+			return
+		}
 		h.log.Error("Create ride error", slog.Any("error", err))
 		w.WriteHeader(http.StatusInternalServerError)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -101,4 +112,13 @@ func (h *Handler) CancelRide(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(resp)
+}
+
+func getContextStringValueWithDefault(ctx context.Context, key string) string {
+	if v := ctx.Value(key); v != nil {
+		if value, ok := v.(string); ok {
+			return value
+		}
+	}
+	return ""
 }
