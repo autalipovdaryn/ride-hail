@@ -4,8 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"ride-service/internal/models"
 	"time"
+
+	"ride-service/internal/models"
 )
 
 type outboxRepository struct {

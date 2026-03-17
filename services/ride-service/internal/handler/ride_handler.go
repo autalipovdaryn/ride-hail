@@ -6,8 +6,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	errs "ride-service/internal/errors"
 	"time"
+
+	errs "ride-service/internal/errors"
 )
 
 func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
@@ -31,6 +32,44 @@ func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
+		return
+	}
+
+	if req.PickupLatitude < -90 || req.PickupLatitude > 90 {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "latitude must be between -90 and 90", http.StatusBadRequest)
+		return
+	}
+
+	if req.PickupLongitude < -180 || req.PickupLongitude > 180 {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "longitude must be between -180 and 180", http.StatusBadRequest)
+		return
+	}
+
+	// опционально — защита от мусора
+	if req.PickupLatitude == 0 && req.PickupLongitude == 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "coordinates cannot be (0,0)", http.StatusBadRequest)
+		return
+	}
+
+	if req.DestinationLatitude < -90 || req.DestinationLatitude > 90 {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "latitude must be between -90 and 90", http.StatusBadRequest)
+		return
+	}
+
+	if req.DestinationLongitude < -180 || req.DestinationLongitude > 180 {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "longitude must be between -180 and 180", http.StatusBadRequest)
+		return
+	}
+
+	// опционально — защита от мусора
+	if req.DestinationLatitude == 0 && req.DestinationLongitude == 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "coordinates cannot be (0,0)", http.StatusBadRequest)
 		return
 	}
 

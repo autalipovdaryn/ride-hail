@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+
 	"ride-service/internal/models"
 )
 
@@ -64,8 +65,8 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 	DestinationLongitude float64 `json:"destination_longitude"`
 	DestinationAddress   string  `json:"destination_address"`
 	RideType             string  `json:"ride_type"`
-}, reqId string) (models.Ride, error) {
-
+}, reqId string,
+) (models.Ride, error) {
 	vType, err := models.ParseVehicleType(req.RideType)
 	if err != nil {
 		return models.Ride{}, err
@@ -317,6 +318,7 @@ func CalculateFare(distanceKm float64, durationMin float64, rideType string) flo
 
 	return fare
 }
+
 func fareToInt(price float64) int64 {
 	// if math.IsNaN(price) || math.IsInf(price, 0) {
 	// 	return 0, errors.New("invalid fare")

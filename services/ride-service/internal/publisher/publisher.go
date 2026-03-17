@@ -53,7 +53,6 @@ func (p *publisher) Publish(routingKey string, body []byte) error {
 }
 
 func (p *publisher) DeclareTopology(ch *amqp.Channel) error {
-
 	err := ch.ExchangeDeclare(
 		"ride_topic",
 		"topic",

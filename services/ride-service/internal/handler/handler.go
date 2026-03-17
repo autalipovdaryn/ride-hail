@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+
 	"ride-service/internal/models"
 )
 

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/mail"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
 )
@@ -16,7 +17,6 @@ func IsValidEmail(email string) bool {
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
-
 	var input struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`

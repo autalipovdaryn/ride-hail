@@ -45,6 +45,23 @@ services:
         "up"
       ]
     restart: on-failure
+  
+  driver-migrate:
+    image: migrate/migrate
+    depends_on:
+      ride-migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    volumes:
+      - ./services/driver-service/migrations:/migrations
+    command:
+      [
+        "-path", "/migrations",
+        "-database", "postgres://ridehail_user:ridehail_pass@db:5432/ridehail_db?sslmode=disable&x-migrations-table=driver_schema_migrations",
+        "up"
+      ]
+    restart: on-failure
 
 volumes:
   pgdata:

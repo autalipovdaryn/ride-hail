@@ -133,7 +133,6 @@ func main() {
 		return
 	}
 	log.Info("Gracefull shutdown")
-
 }
 
 func openDB(dsn string) (*sql.DB, error) {
@@ -152,8 +151,4 @@ func openDB(dsn string) (*sql.DB, error) {
 	db.SetConnMaxLifetime(5 * time.Minute)
 
 	return db, nil
-}
-
-func ListenAndServeWithShutdown(log *slog.Logger, handler *handler.Handler) {
-
 }

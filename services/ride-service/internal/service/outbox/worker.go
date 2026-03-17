@@ -4,8 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
-	"ride-service/internal/models"
 	"time"
+
+	"ride-service/internal/models"
 )
 
 type outboxRepository interface {

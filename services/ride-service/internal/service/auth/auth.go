@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"fmt"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
 )

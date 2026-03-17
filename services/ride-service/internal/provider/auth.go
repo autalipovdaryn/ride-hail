@@ -1,9 +1,10 @@
 package provider
 
 import (
+	"time"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
-	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )

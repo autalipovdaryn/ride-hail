@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
 )

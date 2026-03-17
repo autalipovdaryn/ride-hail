@@ -4,10 +4,12 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"ride-service/internal/uuid"
 	"runtime/debug"
 	"strings"
 	"time"
+
+	"ride-service/internal/models"
+	"ride-service/internal/uuid"
 )
 
 const (
@@ -36,7 +38,6 @@ func (h *Handler) Recovery(next http.Handler) http.Handler {
 
 func (h *Handler) LogRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-
 		start := time.Now()
 		reqId := uuid.New()
 
@@ -65,10 +66,15 @@ func (h *Handler) CheckToken(next http.Handler) http.Handler {
 		}
 		token = strings.TrimPrefix(token, "Bearer ")
 
-		userId, _, err := h.userService.CheckToken(token)
+		userId, role, err := h.userService.CheckToken(token)
 		if err != nil {
 			h.log.Error("invalid token", slog.Any("error", err))
 			http.Error(w, "invalid token", http.StatusUnauthorized)
+			return
+		}
+		if role != models.UserRolePASSENGER {
+			h.log.Error("invalid token", slog.Any("error", err))
+			http.Error(w, "invalid role", http.StatusUnauthorized)
 			return
 		}
 
