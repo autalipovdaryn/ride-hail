@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"driver-service/internal/config"
+	"driver-service/internal/consumer"
 	"driver-service/internal/handler"
 	"driver-service/internal/logger"
 	"driver-service/internal/provider"
@@ -69,6 +70,21 @@ func main() {
 	driverServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.DriverLocationService)
 	handler := handler.New(driverServiceAddr, authService, log)
 
+	driverMatchConsumer, err := consumer.NewDriverMatch(conn, log, 5)
+	if err != nil {
+		log.Error("create driver match consumer error", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	sessionCtx, cancelSession := context.WithCancel(context.Background())
+
+	go func() {
+		if err := driverMatchConsumer.ListenAndServe(sessionCtx); err != nil {
+			log.Error("ListenDriverMatch error", slog.Any("error", err))
+			os.Exit(1)
+		}
+	}()
+
 	server := http.Server{
 		Handler: handler.Router(),
 
@@ -91,16 +107,21 @@ func main() {
 	shutdown := make(chan os.Signal, 1)
 	signal.Notify(shutdown, syscall.SIGINT, syscall.SIGTERM)
 
+	shutdownCtx, cancelShutdownCtx := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelShutdownCtx()
+
 	<-shutdown
 	log.Info("Shutting down server")
+	cancelSession()
 
 	// outboxCtxCancel()
 
-	err = server.Shutdown(context.TODO())
+	err = server.Shutdown(shutdownCtx)
 	if err != nil {
 		log.Error("Shutdown error", slog.Any("error", err))
 		return
 	}
+
 	log.Info("Gracefull shutdown")
 }
 

@@ -17,7 +17,7 @@ type publisher struct {
 }
 
 func New(conn *amqp.Connection) (*publisher, error) {
-	const op = "publisher.Publish"
+	const op = "publisher.New"
 	ch, err := conn.Channel()
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)

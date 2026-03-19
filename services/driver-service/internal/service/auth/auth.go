@@ -111,7 +111,6 @@ func (s *authService) RegisterUser(ctx context.Context, email, role, password st
 	}
 	defer tx.Rollback()
 
-	// TODO: change to tx
 	userId, err := s.userRepo.CreateUser(ctx, tx, user)
 	if err != nil {
 		return "", "", err

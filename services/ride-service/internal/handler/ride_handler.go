@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -35,43 +36,55 @@ func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.PickupLatitude < -90 || req.PickupLatitude > 90 {
+	if err := ValidateCoordinates(req.PickupLatitude, req.PickupLongitude); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "latitude must be between -90 and 90", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	if req.PickupLongitude < -180 || req.PickupLongitude > 180 {
+	if err := ValidateCoordinates(req.DestinationLatitude, req.DestinationLongitude); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "longitude must be between -180 and 180", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	// опционально — защита от мусора
-	if req.PickupLatitude == 0 && req.PickupLongitude == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "coordinates cannot be (0,0)", http.StatusBadRequest)
-		return
-	}
+	// if req.PickupLatitude < -90 || req.PickupLatitude > 90 {
+	// 	w.WriteHeader(http.StatusBadRequest)
+	// 	http.Error(w, "latitude must be between -90 and 90", http.StatusBadRequest)
+	// 	return
+	// }
 
-	if req.DestinationLatitude < -90 || req.DestinationLatitude > 90 {
-		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "latitude must be between -90 and 90", http.StatusBadRequest)
-		return
-	}
+	// if req.PickupLongitude < -180 || req.PickupLongitude > 180 {
+	// 	w.WriteHeader(http.StatusBadRequest)
+	// 	http.Error(w, "longitude must be between -180 and 180", http.StatusBadRequest)
+	// 	return
+	// }
 
-	if req.DestinationLongitude < -180 || req.DestinationLongitude > 180 {
-		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "longitude must be between -180 and 180", http.StatusBadRequest)
-		return
-	}
+	// // опционально — защита от мусора
+	// if req.PickupLatitude == 0 && req.PickupLongitude == 0 {
+	// 	w.WriteHeader(http.StatusBadRequest)
+	// 	http.Error(w, "coordinates cannot be (0,0)", http.StatusBadRequest)
+	// 	return
+	// }
 
-	// опционально — защита от мусора
-	if req.DestinationLatitude == 0 && req.DestinationLongitude == 0 {
-		w.WriteHeader(http.StatusBadRequest)
-		http.Error(w, "coordinates cannot be (0,0)", http.StatusBadRequest)
-		return
-	}
+	// if req.DestinationLatitude < -90 || req.DestinationLatitude > 90 {
+	// 	w.WriteHeader(http.StatusBadRequest)
+	// 	http.Error(w, "latitude must be between -90 and 90", http.StatusBadRequest)
+	// 	return
+	// }
+
+	// if req.DestinationLongitude < -180 || req.DestinationLongitude > 180 {
+	// 	w.WriteHeader(http.StatusBadRequest)
+	// 	http.Error(w, "longitude must be between -180 and 180", http.StatusBadRequest)
+	// 	return
+	// }
+
+	// // опционально — защита от мусора
+	// if req.DestinationLatitude == 0 && req.DestinationLongitude == 0 {
+	// 	w.WriteHeader(http.StatusBadRequest)
+	// 	http.Error(w, "coordinates cannot be (0,0)", http.StatusBadRequest)
+	// 	return
+	// }
 
 	reqId := getContextStringValueWithDefault(r.Context(), contextKeyReqId)
 
@@ -160,4 +173,21 @@ func getContextStringValueWithDefault(ctx context.Context, key string) string {
 		}
 	}
 	return ""
+}
+
+func ValidateCoordinates(lat, lng float64) error {
+	if lat < -90 || lat > 90 {
+		return fmt.Errorf("latitude must be between -90 and 90")
+	}
+
+	if lng < -180 || lng > 180 {
+		return fmt.Errorf("longitude must be between -180 and 180")
+	}
+
+	// опционально — защита от мусора
+	if lat == 0 && lng == 0 {
+		return fmt.Errorf("coordinates cannot be (0,0)")
+	}
+
+	return nil
 }
