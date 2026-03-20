@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	errs "driver-service/internal/errors"
 	"driver-service/internal/models"
 )
 
@@ -24,9 +25,17 @@ func (r *coordinateRepository) UpdateCoordinatesToNotCurrent(ctx context.Context
 	WHERE entity_id = $1 AND is_current = true AND entity_type = 'driver';
 	`
 
-	_, err := tx.ExecContext(ctx, stmt, driverId)
+	res, err := tx.ExecContext(ctx, stmt, driverId)
 	if err != nil {
 		return fmt.Errorf("%s: %w", op, err)
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	if rows == 0 {
+		return fmt.Errorf("%s: %w", op, errs.ErrInvalidRequest)
 	}
 
 	return nil

@@ -2,24 +2,28 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 )
 
 type Handler struct {
-	Addr           string
-	userService    UserService
-	sessionService driverSessionService
-	log            *slog.Logger
+	Addr                   string
+	userService            UserService
+	sessionService         driverSessionService
+	locationHistoryService locationHistory
+	log                    *slog.Logger
 }
 
-func New(addr string, userService UserService, sessionService driverSessionService, log *slog.Logger) *Handler {
+func New(addr string, userService UserService, sessionService driverSessionService, locationHistoryService locationHistory, log *slog.Logger) *Handler {
 	return &Handler{
-		Addr:           addr,
-		userService:    userService,
-		sessionService: sessionService,
-		log:            log,
+		Addr:                   addr,
+		userService:            userService,
+		sessionService:         sessionService,
+		locationHistoryService: locationHistoryService,
+		log:                    log,
 	}
 }
 
@@ -33,6 +37,9 @@ func (h *Handler) Router() *http.ServeMux {
 	// sessions
 	mux.Handle("/drivers/{driver_id}/online", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.DriverOnline)))))
 	mux.Handle("/drivers/{driver_id}/offline", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.DriverOffline)))))
+
+	// update location
+	mux.Handle("/drivers/{driver_id}/location", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.UpdateLocation)))))
 
 	return mux
 }
@@ -58,6 +65,41 @@ func ValidateCoordinates(lat, lng float64) error {
 	// опционально — защита от мусора
 	if lat == 0 && lng == 0 {
 		return fmt.Errorf("coordinates cannot be (0,0)")
+	}
+
+	return nil
+}
+
+func ValidateLocationExtras(acc, speed, heading float64) error {
+	// --- базовая защита (обязательно) ---
+	if math.IsNaN(acc) || math.IsInf(acc, 0) ||
+		math.IsNaN(speed) || math.IsInf(speed, 0) ||
+		math.IsNaN(heading) || math.IsInf(heading, 0) {
+		return errors.New("invalid numeric values")
+	}
+
+	// --- жёсткая валидация (DB-level логика) ---
+	if acc < 0 {
+		return errors.New("accuracy_meters must be >= 0")
+	}
+
+	if speed < 0 {
+		return errors.New("speed_kmh must be >= 0")
+	}
+
+	if heading < 0 || heading > 360 {
+		return errors.New("heading_degrees must be between 0 and 360")
+	}
+
+	// --- sanity checks (реальный мир) ---
+	// accuracy: >1км — мусор
+	if acc > 1000 {
+		return errors.New("accuracy_meters too large")
+	}
+
+	// speed: >300 км/ч — почти точно ошибка GPS
+	if speed > 300 {
+		return errors.New("speed_kmh unrealistically high")
 	}
 
 	return nil

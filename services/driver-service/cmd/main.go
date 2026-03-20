@@ -18,10 +18,12 @@ import (
 	"driver-service/internal/provider"
 	"driver-service/internal/repository/coordinates"
 	"driver-service/internal/repository/drivers"
+	locationhistory "driver-service/internal/repository/location_history"
 	"driver-service/internal/repository/session"
 	"driver-service/internal/repository/users"
 	"driver-service/internal/service/auth"
 	driversession "driver-service/internal/service/driver_session"
+	"driver-service/internal/service/location"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -75,8 +77,12 @@ func main() {
 
 	driverSessionService := driversession.NewService(db, driversRepository, sessionRepository, coordinatesRepository)
 
+	locationHistoryRepository := locationhistory.NewRepository(db)
+
+	locationHistoryService := location.NewService(db, coordinatesRepository, locationHistoryRepository)
+
 	driverServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.DriverLocationService)
-	handler := handler.New(driverServiceAddr, authService, driverSessionService, log)
+	handler := handler.New(driverServiceAddr, authService, driverSessionService, locationHistoryService, log)
 
 	driverMatchConsumer, err := consumer.NewDriverMatch(conn, log, 5)
 	if err != nil {
