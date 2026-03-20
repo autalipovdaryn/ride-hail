@@ -16,9 +16,12 @@ import (
 	"driver-service/internal/handler"
 	"driver-service/internal/logger"
 	"driver-service/internal/provider"
+	"driver-service/internal/repository/coordinates"
 	"driver-service/internal/repository/drivers"
+	"driver-service/internal/repository/session"
 	"driver-service/internal/repository/users"
 	"driver-service/internal/service/auth"
+	driversession "driver-service/internal/service/driver_session"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -65,10 +68,15 @@ func main() {
 	usersRepository := users.NewUserRepository(db)
 	driversRepository := drivers.NewDriversRepository(db)
 
+	sessionRepository := session.NewRepository(db)
+	coordinatesRepository := coordinates.NewCoordinatesRepository(db)
+
 	authService := auth.NewService(db, usersRepository, driversRepository, jwt)
 
+	driverSessionService := driversession.NewService(db, driversRepository, sessionRepository, coordinatesRepository)
+
 	driverServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.DriverLocationService)
-	handler := handler.New(driverServiceAddr, authService, log)
+	handler := handler.New(driverServiceAddr, authService, driverSessionService, log)
 
 	driverMatchConsumer, err := consumer.NewDriverMatch(conn, log, 5)
 	if err != nil {
@@ -78,10 +86,12 @@ func main() {
 
 	sessionCtx, cancelSession := context.WithCancel(context.Background())
 
+	errCh := make(chan error, 1)
+
 	go func() {
 		if err := driverMatchConsumer.ListenAndServe(sessionCtx); err != nil {
 			log.Error("ListenDriverMatch error", slog.Any("error", err))
-			os.Exit(1)
+			errCh <- err
 		}
 	}()
 
@@ -110,8 +120,12 @@ func main() {
 	shutdownCtx, cancelShutdownCtx := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelShutdownCtx()
 
-	<-shutdown
-	log.Info("Shutting down server")
+	select {
+	case sig := <-shutdown:
+		log.Info("signal received", slog.Any("signal", sig))
+	case err := <-errCh:
+		log.Error("consumer error", slog.Any("error", err))
+	}
 	cancelSession()
 
 	// outboxCtxCancel()

@@ -2,49 +2,63 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
-
-	"driver-service/internal/models"
 )
 
-type UserService interface {
-	RegisterUser(ctx context.Context, email, role, password string, input struct {
-		Email         string `json:"email"`
-		Role          string `json:"role"`
-		Password      string `json:"password"`
-		LicenseNumber string `json:"license"`
-		Rate          string `json:"vehicle_type"`
-		VehicleMake   string `json:"vehicle_make"`
-		VehicleModel  string `json:"vehicle_model"`
-		VehicleColor  string `json:"vehicle_color"`
-		VehiclePlate  string `json:"vehicle_plate"`
-		VehicleYear   int    `json:"vehicle_year"`
-	}) (string, string, error)
-	LoginUser(ctx context.Context, email, password string) (string, string, error)
-	CheckToken(tokenStr string) (string, models.UserRole, error)
-}
-
 type Handler struct {
-	Addr        string
-	userService UserService
-	log         *slog.Logger
+	Addr           string
+	userService    UserService
+	sessionService driverSessionService
+	log            *slog.Logger
 }
 
-func New(addr string, userService UserService, log *slog.Logger) *Handler {
+func New(addr string, userService UserService, sessionService driverSessionService, log *slog.Logger) *Handler {
 	return &Handler{
-		Addr:        addr,
-		userService: userService,
-		log:         log,
+		Addr:           addr,
+		userService:    userService,
+		sessionService: sessionService,
+		log:            log,
 	}
 }
 
 func (h *Handler) Router() *http.ServeMux {
 	mux := http.NewServeMux()
-	// auth
 
+	// auth
 	mux.Handle("/drivers/users/rigister", h.Recovery(h.LogRequest(http.HandlerFunc(h.Register))))
 	mux.Handle("/drivers/users/login", h.Recovery(h.LogRequest(http.HandlerFunc(h.Login))))
 
+	// sessions
+	mux.Handle("/drivers/{driver_id}/online", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.DriverOnline)))))
+	mux.Handle("/drivers/{driver_id}/offline", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.DriverOffline)))))
+
 	return mux
+}
+
+func getContextStringValueWithDefault(ctx context.Context, key string) string {
+	if v := ctx.Value(key); v != nil {
+		if value, ok := v.(string); ok {
+			return value
+		}
+	}
+	return ""
+}
+
+func ValidateCoordinates(lat, lng float64) error {
+	if lat < -90 || lat > 90 {
+		return fmt.Errorf("latitude must be between -90 and 90")
+	}
+
+	if lng < -180 || lng > 180 {
+		return fmt.Errorf("longitude must be between -180 and 180")
+	}
+
+	// опционально — защита от мусора
+	if lat == 0 && lng == 0 {
+		return fmt.Errorf("coordinates cannot be (0,0)")
+	}
+
+	return nil
 }

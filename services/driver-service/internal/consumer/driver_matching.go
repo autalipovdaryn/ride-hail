@@ -131,15 +131,19 @@ func (c *DriverMatchConsumer) ListenAndServe(ctx context.Context) error {
 		case <-ctx.Done():
 			c.log.Info("received context message about shutdown in driver matching consumer")
 			wg.Wait()
+			c.safeCloseChannel()
 			return nil
 		case msg, ok := <-driverMatchingQueueMsgs:
 			if !ok {
 				c.log.Info("driverMatchingQueue is close")
 				wg.Wait()
+				c.safeCloseChannel()
 				return nil
 			}
+			wg.Add(1)
 
 			go func(m amqp.Delivery) {
+				defer wg.Done()
 				if err := c.HandleDriverMatching(ctx, m); err != nil {
 					c.log.Error("handle message error",
 						slog.Any("error", err),
@@ -184,4 +188,16 @@ func (c *DriverMatchConsumer) HandleDriverMatching(ctx context.Context, msg amqp
 	}
 
 	return nil
+}
+
+func (c *DriverMatchConsumer) safeCloseChannel() {
+	defer func() {
+		if rec := recover(); rec != nil {
+			c.log.Warn("recovered from panic while closing channel", slog.Any("panic", rec))
+		}
+	}()
+
+	if c.ch != nil {
+		_ = c.ch.Close()
+	}
 }

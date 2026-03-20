@@ -121,7 +121,7 @@ func (s *authService) RegisterUser(ctx context.Context, email, role, password st
 		LicenseNumber: input.LicenseNumber,
 		Rate:          vType,
 		VehicleAttrs:  vehicleAttrsBody,
-		Status:        models.DriverStatusAVAILABLE,
+		Status:        models.DriverStatusOFFLINE,
 	}
 
 	_, err = s.driverRepo.CreateDriver(ctx, tx, driver)

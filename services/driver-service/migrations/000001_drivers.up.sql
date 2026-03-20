@@ -21,7 +21,7 @@ create table drivers (
     vehicle_attrs jsonb,
     rating decimal(3,2) default 5.0 check (rating between 1.0 and 5.0),
     total_rides integer default 0 check (total_rides >= 0),
-    total_earnings decimal(10,2) default 0 check (total_earnings >= 0),
+    total_earnings bigint default 0 check (total_earnings >= 0),
     status text references "driver_status"(value),
     is_verified boolean default false
 );
@@ -46,7 +46,7 @@ create table driver_sessions (
     started_at timestamptz not null default now(),
     ended_at timestamptz,
     total_rides integer default 0,
-    total_earnings decimal(10,2) default 0
+    total_earnings bigint default 0
 );
 
 -- Location history for analytics and dispute resolution
