@@ -14,6 +14,15 @@ type Drivers struct {
 	IsVerified    bool
 }
 
+type NearbyDriver struct {
+	ID         string
+	Email      string
+	Rating     float64
+	Latitude   float64
+	Longitude  float64
+	DistanceKm float64
+}
+
 func ParseVehicleType(t string) (vehicleType, error) {
 	switch t {
 	case string(VehicleTypeECONOMY):

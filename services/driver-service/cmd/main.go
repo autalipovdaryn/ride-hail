@@ -22,8 +22,10 @@ import (
 	"driver-service/internal/repository/session"
 	"driver-service/internal/repository/users"
 	"driver-service/internal/service/auth"
+	drivermatch "driver-service/internal/service/driver_match"
 	driversession "driver-service/internal/service/driver_session"
 	"driver-service/internal/service/location"
+	"driver-service/internal/ws"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	amqp "github.com/rabbitmq/amqp091-go"
@@ -73,18 +75,22 @@ func main() {
 	sessionRepository := session.NewRepository(db)
 	coordinatesRepository := coordinates.NewCoordinatesRepository(db)
 
+	locationHistoryRepository := locationhistory.NewRepository(db)
+
 	authService := auth.NewService(db, usersRepository, driversRepository, jwt)
 
 	driverSessionService := driversession.NewService(db, driversRepository, sessionRepository, coordinatesRepository)
 
-	locationHistoryRepository := locationhistory.NewRepository(db)
-
 	locationHistoryService := location.NewService(db, coordinatesRepository, locationHistoryRepository)
+
+	wsHub := ws.NewWSHub()
+
+	driverMatchService := drivermatch.NewService(db, driversRepository, wsHub)
 
 	driverServiceAddr := fmt.Sprintf("localhost:%d", cfg.Services.DriverLocationService)
 	handler := handler.New(driverServiceAddr, authService, driverSessionService, locationHistoryService, log)
 
-	driverMatchConsumer, err := consumer.NewDriverMatch(conn, log, 5)
+	driverMatchConsumer, err := consumer.NewDriverMatch(conn, log, 5, driverMatchService)
 	if err != nil {
 		log.Error("create driver match consumer error", slog.Any("error", err))
 		os.Exit(1)

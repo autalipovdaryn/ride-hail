@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"driver-service/internal/ws"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,6 +16,7 @@ type Handler struct {
 	sessionService         driverSessionService
 	locationHistoryService locationHistory
 	log                    *slog.Logger
+	hub                    *ws.Hub
 }
 
 func New(addr string, userService UserService, sessionService driverSessionService, locationHistoryService locationHistory, log *slog.Logger) *Handler {
@@ -24,6 +26,7 @@ func New(addr string, userService UserService, sessionService driverSessionServi
 		sessionService:         sessionService,
 		locationHistoryService: locationHistoryService,
 		log:                    log,
+		hub:                    ws.NewWSHub(),
 	}
 }
 

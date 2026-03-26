@@ -2,7 +2,9 @@ package consumer
 
 import (
 	"context"
+	errs "driver-service/internal/errors"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -26,13 +28,19 @@ type DriverMatchConsumer struct {
 	prefetch int
 	log      *slog.Logger
 
+	srv service
+
 	ch *amqp.Channel
 	mu sync.Mutex
 
 	driverMatchingQueue amqp.Queue
 }
 
-func NewDriverMatch(conn *amqp.Connection, log *slog.Logger, prefetch int) (*DriverMatchConsumer, error) {
+type service interface {
+	MatchDriver(ctx context.Context, lat float64, lon float64, vehicleType string, rideId string, correlationId string) error
+}
+
+func NewDriverMatch(conn *amqp.Connection, log *slog.Logger, prefetch int, srv service) (*DriverMatchConsumer, error) {
 	const op = "DriverMatchConsumer.NewDriverMatch"
 
 	ch, err := conn.Channel()
@@ -44,6 +52,7 @@ func NewDriverMatch(conn *amqp.Connection, log *slog.Logger, prefetch int) (*Dri
 		ch:       ch,
 		log:      log,
 		prefetch: prefetch,
+		srv:      srv,
 	}
 
 	if err = c.declareTopology(ch); err != nil {
@@ -185,6 +194,17 @@ func (c *DriverMatchConsumer) HandleDriverMatching(ctx context.Context, msg amqp
 	var driverMatchReq msgDriverMatch
 	if err := json.Unmarshal(msg.Body, &driverMatchReq); err != nil {
 		return fmt.Errorf("unmarshal error: %w", err)
+	}
+
+	if err := c.srv.MatchDriver(ctx, driverMatchReq.PickupLocation.Lat, driverMatchReq.PickupLocation.Lon, driverMatchReq.RideType, driverMatchReq.RideID, driverMatchReq.CorrelationId); err != nil {
+		if errors.Is(err, errs.ErrNoDrivers) {
+			c.log.Info("no available drivers found",
+				slog.String("ride_id", driverMatchReq.RideID),
+				slog.String("vehicle_type", driverMatchReq.RideType),
+				slog.String("correlation_id", driverMatchReq.CorrelationId))
+			return nil
+		}
+		return err
 	}
 
 	return nil
