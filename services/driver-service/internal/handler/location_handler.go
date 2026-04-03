@@ -11,7 +11,8 @@ import (
 )
 
 type locationHistory interface {
-	UpdateDriverLocation(ctx context.Context, driverId string, lat, lon, acc, speed, headingDegrees float64) (string, error)
+	UpdateDriverLocationApi(ctx context.Context, driverId string, lat, lon, acc, speed, headingDegrees float64) (string, error)
+	UpdateDriverLocationWS(ctx context.Context, driverId, rideId string, lat, lon, acc, speed, headingDegrees float64) (string, error)
 }
 
 func (h *Handler) UpdateLocation(w http.ResponseWriter, r *http.Request) {
@@ -55,7 +56,7 @@ func (h *Handler) UpdateLocation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reqId := getContextStringValueWithDefault(r.Context(), contextKeyReqId)
-	coordinateId, err := h.locationHistoryService.UpdateDriverLocation(r.Context(), driverId, req.Latitude, req.Longitude, req.AccuracyMeters, req.SpeedKMH, req.HeadingDegrees)
+	coordinateId, err := h.locationHistoryService.UpdateDriverLocationApi(r.Context(), driverId, req.Latitude, req.Longitude, req.AccuracyMeters, req.SpeedKMH, req.HeadingDegrees)
 	if err != nil {
 		if errors.Is(err, errs.ErrInvalidRequest) {
 			w.WriteHeader(http.StatusBadRequest)

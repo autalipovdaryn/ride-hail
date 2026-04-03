@@ -10,6 +10,7 @@ import (
 	"time"
 
 	errs "ride-service/internal/errors"
+	"ride-service/internal/models"
 )
 
 func (h *Handler) CreateRide(w http.ResponseWriter, r *http.Request) {
@@ -154,16 +155,43 @@ func (h *Handler) CancelRide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: call service: resp := service(req)
+	if req.Reason == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		http.Error(w, "specify the reason", http.StatusBadRequest)
+		return
+	}
 
-	var resp struct {
+	// TODO: call service: resp := service(req)
+	if err := h.rideService.CancelRide(r.Context(), rideId, req.Reason); err != nil {
+		h.log.Error("cancel ride error", slog.Any("error", err))
+		if errors.Is(err, errs.ErrNotFound) {
+			w.WriteHeader(http.StatusNotFound)
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, errs.ErrCanNotCancelRide) {
+			w.WriteHeader(http.StatusBadRequest)
+			http.Error(w, "driver already matched, you can not cancel the ride", http.StatusBadRequest)
+			return
+		}
+	}
+
+	var resp = struct {
 		RideID      string    `json:"ride_id"`
 		Status      string    `json:"status"`
 		CancelledAt time.Time `json:"cancelled_at"`
 		Message     string    `json:"message"`
+	}{
+		RideID:      rideId,
+		Status:      string(models.RideStatusCANCELLED),
+		CancelledAt: time.Now(),
+		Message:     "Ride cancelled successfully",
 	}
 
-	json.NewEncoder(w).Encode(resp)
+	if err := json.NewEncoder(w).Encode(resp); err != nil {
+		h.log.Error("cancel ride response error", slog.Any("error", err))
+		return
+	}
 }
 
 func getContextStringValueWithDefault(ctx context.Context, key string) string {

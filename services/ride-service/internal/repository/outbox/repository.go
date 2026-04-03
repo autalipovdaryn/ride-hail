@@ -23,7 +23,7 @@ func (r *outboxRepository) InsertOutboxEvent(ctx context.Context, tx *sql.Tx, ev
 	const op = "repository.Outbox.InsertOutboxEvent"
 
 	stmt := `
-	INSERT INTO outbox_events (event_type, routing_key, payload)
+	INSERT INTO ride_outbox_events (event_type, routing_key, payload)
 	VALUES ($1, $2, $3);
 	`
 
@@ -38,7 +38,7 @@ func (r *outboxRepository) InsertOutboxEvent(ctx context.Context, tx *sql.Tx, ev
 func (r *outboxRepository) GetAllPendingEvents(ctx context.Context, tx *sql.Tx) ([]models.OutboxEvent, error) {
 	const op = "repository.Outbox.GetAllPendingEvents"
 	stmt := `
-	SELECT id, routing_key, payload, attempts FROM outbox_events
+	SELECT id, routing_key, payload, attempts FROM ride_outbox_events
 	WHERE status = 'PENDING' AND next_retry_at <= now()
 	ORDER BY id 
 	LIMIT 50
@@ -77,7 +77,7 @@ func (r *outboxRepository) UpdateToRetry(ctx context.Context, tx *sql.Tx, id int
 	const op = "infrastructure.postgres.UpdateToRetry"
 
 	stmt := `
-	UPDATE outbox_events
+	UPDATE ride_outbox_events
 			SET attempts = attempts + 1,
 			    next_retry_at = now() + $2::interval
 			WHERE id = $1
@@ -95,7 +95,7 @@ func (r *outboxRepository) UpdateEventSent(ctx context.Context, tx *sql.Tx, id i
 	const op = "infrastructure.postgres.UpdateEventSent"
 
 	stmt := `
-	UPDATE outbox_events
+	UPDATE ride_outbox_events
 	SET status = 'SENT'
 	WHERE id = $1
 	`

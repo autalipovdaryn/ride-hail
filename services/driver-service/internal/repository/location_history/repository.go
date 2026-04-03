@@ -15,7 +15,7 @@ func NewRepository(db *sql.DB) *repository {
 	return &repository{DB: db}
 }
 
-func (r *repository) SetLocationHistory(ctx context.Context, tx *sql.Tx, location models.Location) (string, error) {
+func (r *repository) SetLocationHistory(ctx context.Context, tx *sql.Tx, location models.LocationHistory) (string, error) {
 	const op = "repository.Location.SetLocationHistory"
 
 	stmt := `

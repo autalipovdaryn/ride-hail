@@ -54,7 +54,7 @@ func (s *service) OutboxWorker(ctx context.Context) {
 func (s *service) processBatch(ctx context.Context) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		s.log.Error("faield to start tranzaction", slog.Any("error", err))
+		s.log.Error("failed to start transaction", slog.Any("error", err))
 		return
 	}
 	defer tx.Rollback()

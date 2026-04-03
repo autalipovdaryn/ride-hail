@@ -1,1 +1,1 @@
-DROP TABLE outbox_events;
+DROP TABLE ride_outbox_events;

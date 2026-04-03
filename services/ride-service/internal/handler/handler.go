@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"ride-service/internal/models"
+	"ride-service/internal/ws"
 )
 
 type UserService interface {
@@ -25,6 +26,7 @@ type RideService interface {
 		DestinationAddress   string  `json:"destination_address"`
 		RideType             string  `json:"ride_type"`
 	}, reqId string) (models.Ride, error)
+	CancelRide(ctx context.Context, rideID string, reason string) error
 }
 
 type Handler struct {
@@ -32,26 +34,29 @@ type Handler struct {
 	userService UserService
 	log         *slog.Logger
 	rideService RideService
+	hub         *ws.Hub
 }
 
-func New(addr string, userService UserService, rideService RideService, log *slog.Logger) *Handler {
+func New(addr string, userService UserService, rideService RideService, log *slog.Logger, hub *ws.Hub) *Handler {
 	return &Handler{
 		Addr:        addr,
 		userService: userService,
 		log:         log,
 		rideService: rideService,
+		hub:         hub,
 	}
 }
 
 func (h *Handler) Router() *http.ServeMux {
 	mux := http.NewServeMux()
 	// auth
-
 	mux.Handle("/rides/users/rigister", h.Recovery(h.LogRequest(http.HandlerFunc(h.Register))))
 	mux.Handle("/rides/users/login", h.Recovery(h.LogRequest(http.HandlerFunc(h.Login))))
 
-	// ride
+	// websocket
+	mux.Handle("/ws/passengers/{passenger_id}", http.HandlerFunc(h.ServeWS))
 
+	// ride
 	mux.Handle("POST /rides", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.CreateRide)))))
 	mux.Handle("/rides/{ride_id}/cancel", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.CancelRide)))))
 

@@ -76,7 +76,9 @@ create table coordinates (
 
 -- Create indexes for performance
 create index idx_coordinates_entity on coordinates(entity_id, entity_type);
-create index idx_coordinates_current on coordinates(entity_id, entity_type) where is_current = true;
+CREATE UNIQUE INDEX idx_coordinates_one_current
+ON coordinates(entity_id, entity_type)
+WHERE entity_type = 'driver' AND  is_current = true;
 
 -- Main rides table
 create table rides (

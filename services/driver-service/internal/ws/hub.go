@@ -20,11 +20,11 @@ func (h *Hub) Register(client *Client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	if existing, ok := h.clients[client.passengerID]; ok {
+	if existing, ok := h.clients[client.driverID]; ok {
 		existing.Close()
 	}
 
-	h.clients[client.passengerID] = client
+	h.clients[client.driverID] = client
 
 }
 
@@ -32,14 +32,14 @@ func (h *Hub) Unregister(client *Client) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	if existing, ok := h.clients[client.passengerID]; ok && existing == client {
-		delete(h.clients, client.passengerID)
+	if existing, ok := h.clients[client.driverID]; ok && existing == client {
+		delete(h.clients, client.driverID)
 	}
 }
 
-func (h *Hub) SendToPassenger(passengerID string, msg []byte) error {
+func (h *Hub) SendToDriver(driverID string, msg []byte) error {
 	h.mu.RLock()
-	client, ok := h.clients[passengerID]
+	client, ok := h.clients[driverID]
 	h.mu.RUnlock()
 	if !ok {
 		return errs.ErrClientNotConnected

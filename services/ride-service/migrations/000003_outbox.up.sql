@@ -1,4 +1,4 @@
-CREATE TABLE outbox_events (
+CREATE TABLE ride_outbox_events (
     id            BIGSERIAL PRIMARY KEY,
     event_type    TEXT        NOT NULL,
     routing_key   TEXT        NOT NULL,
@@ -9,5 +9,5 @@ CREATE TABLE outbox_events (
     created_at    TIMESTAMP   NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_outbox_pending
-ON outbox_events (status, next_retry_at);
+CREATE INDEX idx_ride_outbox_pending
+ON ride_outbox_events (status, next_retry_at);

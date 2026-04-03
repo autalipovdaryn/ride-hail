@@ -11,6 +11,7 @@ import (
 )
 
 type driverSessionService interface {
+	CheckDriverStatus(ctx context.Context, driverID string) (string, error)
 	Online(ctx context.Context, driverId string, lat, lon float64) (string, error)
 	Offline(ctx context.Context, driverId string) (models.Session, error)
 }
@@ -31,7 +32,11 @@ func (h *Handler) DriverOffline(w http.ResponseWriter, r *http.Request) {
 	session, err := h.sessionService.Offline(r.Context(), driverId)
 	if err != nil {
 		if errors.Is(err, errs.ErrNotFound) {
-			http.NotFound(w, r)
+			http.Error(w, "you are not registered", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, errs.ErrInvalidDriverStatus) {
+			http.Error(w, "you are already offline", http.StatusBadRequest)
 			return
 		}
 		h.log.Error("start driver session error", slog.String("request_id", reqId), slog.Any("error", err))
@@ -106,7 +111,11 @@ func (h *Handler) DriverOnline(w http.ResponseWriter, r *http.Request) {
 	sessionId, err := h.sessionService.Online(r.Context(), driverId, req.Latitude, req.Longitude)
 	if err != nil {
 		if errors.Is(err, errs.ErrNotFound) {
-			http.NotFound(w, r)
+			http.Error(w, "you are not registered", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, errs.ErrInvalidDriverStatus) {
+			http.Error(w, "you are already online", http.StatusBadRequest)
 			return
 		}
 		h.log.Error("start driver session error", slog.String("request_id", reqId), slog.Any("error", err))
@@ -114,15 +123,15 @@ func (h *Handler) DriverOnline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var resp struct {
+	var resp = struct {
 		Status    string `json:"status"`
 		SessionId string `json:"session_id"`
 		Msg       string `json:"message"`
+	}{
+		Status:    string(models.DriverStatusAVAILABLE),
+		SessionId: sessionId,
+		Msg:       "You are now online and ready to accept rides",
 	}
-
-	resp.Status = string(models.DriverStatusAVAILABLE)
-	resp.SessionId = sessionId
-	resp.Msg = "You are now online and ready to accept rides"
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)

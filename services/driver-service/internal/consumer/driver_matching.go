@@ -3,6 +3,7 @@ package consumer
 import (
 	"context"
 	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,11 +25,18 @@ const (
 	DriverMatchingRoutingKey = "ride.request.*"
 )
 
+type driverMatchService interface {
+	MatchDriver(
+		ctx context.Context,
+		msg models.MsgDriverMatch,
+	) error
+}
+
 type DriverMatchConsumer struct {
 	prefetch int
 	log      *slog.Logger
 
-	srv service
+	srv driverMatchService
 
 	ch *amqp.Channel
 	mu sync.Mutex
@@ -36,12 +44,12 @@ type DriverMatchConsumer struct {
 	driverMatchingQueue amqp.Queue
 }
 
-type service interface {
-	MatchDriver(ctx context.Context, lat float64, lon float64, vehicleType string, rideId string, correlationId string) error
-}
-
-func NewDriverMatch(conn *amqp.Connection, log *slog.Logger, prefetch int, srv service) (*DriverMatchConsumer, error) {
+func NewDriverMatch(conn *amqp.Connection, log *slog.Logger, prefetch int, srv driverMatchService) (*DriverMatchConsumer, error) {
 	const op = "DriverMatchConsumer.NewDriverMatch"
+
+	if prefetch <= 0 {
+		prefetch = 10
+	}
 
 	ch, err := conn.Channel()
 	if err != nil {
@@ -147,7 +155,7 @@ func (c *DriverMatchConsumer) ListenAndServe(ctx context.Context) error {
 				c.log.Info("driverMatchingQueue is close")
 				wg.Wait()
 				c.safeCloseChannel()
-				return nil
+				return errors.New("driverMatchingQueue is close")
 			}
 			wg.Add(1)
 
@@ -172,33 +180,27 @@ func (c *DriverMatchConsumer) ListenAndServe(ctx context.Context) error {
 
 }
 
-type msgDriverMatch struct {
-	RideID           string   `json:"ride_id"`
-	RideNumber       string   `json:"ride_number"`
-	PickupLocation   location `json:"pickup_location"`
-	DistanceLocation location `json:"destination_location"`
-	RideType         string   `json:"ride_type"`
-	EstimatedFare    float64  `json:"estimated_fare"`
-	DistanceKM       float64  `json:"max_distance_km"`
-	TimeoutSeconds   int8     `json:"timeout_seconds"`
-	CorrelationId    string   `json:"correlation_id"`
-}
-
-type location struct {
-	Lat     float64 `json:"lat"`
-	Lon     float64 `json:"lng"`
-	Address string  `json:"address"`
-}
-
 func (c *DriverMatchConsumer) HandleDriverMatching(ctx context.Context, msg amqp.Delivery) error {
-	var driverMatchReq msgDriverMatch
+	var driverMatchReq models.MsgDriverMatch
 	if err := json.Unmarshal(msg.Body, &driverMatchReq); err != nil {
+		c.log.Error("invalid message, unmarshal error", slog.Any("error", err))
 		return fmt.Errorf("unmarshal error: %w", err)
 	}
 
-	if err := c.srv.MatchDriver(ctx, driverMatchReq.PickupLocation.Lat, driverMatchReq.PickupLocation.Lon, driverMatchReq.RideType, driverMatchReq.RideID, driverMatchReq.CorrelationId); err != nil {
+	if err := c.srv.MatchDriver(
+		ctx,
+		driverMatchReq,
+	); err != nil {
 		if errors.Is(err, errs.ErrNoDrivers) {
 			c.log.Info("no available drivers found",
+				slog.String("ride_id", driverMatchReq.RideID),
+				slog.String("vehicle_type", driverMatchReq.RideType),
+				slog.String("correlation_id", driverMatchReq.CorrelationId))
+			return nil
+		}
+
+		if errors.Is(err, errs.ErrClientNotConnected) {
+			c.log.Info("client not connected",
 				slog.String("ride_id", driverMatchReq.RideID),
 				slog.String("vehicle_type", driverMatchReq.RideType),
 				slog.String("correlation_id", driverMatchReq.CorrelationId))

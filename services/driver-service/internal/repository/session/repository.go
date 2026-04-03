@@ -20,6 +20,40 @@ func NewRepository(db *sql.DB) *repository {
 	}
 }
 
+func (r *repository) UpdateSessionStats(
+	ctx context.Context,
+	tx *sql.Tx,
+	driverID string,
+	earnings int64,
+) error {
+	const op = "repository.session.UpdateSessionStats"
+
+	stmt := `
+	UPDATE driver_sessions
+	SET 
+		total_rides = total_rides + 1,
+		total_earnings = total_earnings + $2
+	WHERE driver_id = $1
+	AND ended_at IS NULL;
+	`
+
+	res, err := tx.ExecContext(ctx, stmt, driverID, earnings)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	if rows == 0 {
+		return fmt.Errorf("%s: no active session", op)
+	}
+
+	return nil
+}
+
 func (r *repository) StopSession(ctx context.Context, tx *sql.Tx, driverId string) (models.Session, error) {
 	const op = "repository.session.StopSession"
 

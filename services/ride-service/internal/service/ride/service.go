@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 
+	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
 )
 
@@ -31,6 +32,8 @@ type coordinateRepository interface {
 }
 
 type rideRepository interface {
+	PassengerIDRideStatus(ctx context.Context, tx *sql.Tx, rideID string) (passengerID string, status string, err error)
+	CancelRide(ctx context.Context, tx *sql.Tx, rideID string, reason string) error
 	CreateRide(ctx context.Context, tx *sql.Tx, ride models.Ride) (string, error)
 }
 
@@ -54,6 +57,29 @@ func NewService(db *sql.DB, rideNumberRepo numberRepository, eventRepo eventRepo
 		rideRepo:       rideRepo,
 		outboxRepo:     outboxRepo,
 	}
+}
+
+func (s *service) CancelRide(ctx context.Context, rideID string, reason string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	_, status, err := s.rideRepo.PassengerIDRideStatus(ctx, tx, rideID)
+	if err != nil {
+		return err
+	}
+
+	if status != string(models.RideStatusREQUESTED) {
+		return errs.ErrCanNotCancelRide
+	}
+
+	if err = s.rideRepo.CancelRide(ctx, tx, rideID, reason); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (s *service) CreateRide(ctx context.Context, req struct {
@@ -162,15 +188,15 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 		return models.Ride{}, err
 	}
 
-	msg := msgRideTopic{
+	msg := models.MsgRideTopic{
 		RideID:     rideId,
 		RideNumber: rideNumber,
-		PickupLocation: location{
+		PickupLocation: models.Location{
 			Lat:     req.PickupLatitude,
 			Lon:     req.PickupLongitude,
 			Address: req.PickupAddress,
 		},
-		DistanceLocation: location{
+		DistanceLocation: models.Location{
 			Lat:     req.DestinationLatitude,
 			Lon:     req.DestinationLongitude,
 			Address: req.DestinationAddress,
@@ -181,7 +207,11 @@ func (s *service) CreateRide(ctx context.Context, req struct {
 		TimeoutSeconds: 30,
 		CorrelationId:  reqId,
 	}
+
 	body, err := json.Marshal(msg)
+	if err != nil {
+		return models.Ride{}, err
+	}
 	outboxEvent := models.OutboxEvent{
 		EventType:  models.EventTypeRIDE_REQUESTED,
 		RoutingKey: fmt.Sprintf("ride.request.%v", ride.Type),

@@ -2,7 +2,7 @@ package models
 
 import "time"
 
-type Location struct {
+type LocationHistory struct {
 	ID string
 
 	CoordinateID string

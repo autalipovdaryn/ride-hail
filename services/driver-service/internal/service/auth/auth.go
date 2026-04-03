@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha1"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 
 	errs "driver-service/internal/errors"
@@ -93,11 +92,6 @@ func (s *authService) RegisterUser(ctx context.Context, email, role, password st
 		VehicleYear:  input.VehicleYear,
 	}
 
-	vehicleAttrsBody, err := json.Marshal(vehicleAttrs)
-	if err != nil {
-		return "", "", fmt.Errorf("Marshal error: %w", err)
-	}
-
 	user := models.User{
 		Email:        email,
 		Role:         parsedRole,
@@ -107,7 +101,7 @@ func (s *authService) RegisterUser(ctx context.Context, email, role, password st
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return "", "", fmt.Errorf("begin tranzactions error: %w", err)
+		return "", "", fmt.Errorf("begin transaction error: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -119,8 +113,8 @@ func (s *authService) RegisterUser(ctx context.Context, email, role, password st
 	driver := models.Drivers{
 		ID:            userId,
 		LicenseNumber: input.LicenseNumber,
-		Rate:          vType,
-		VehicleAttrs:  vehicleAttrsBody,
+		VehicleType:   vType,
+		VehicleAttrs:  vehicleAttrs,
 		Status:        models.DriverStatusOFFLINE,
 	}
 

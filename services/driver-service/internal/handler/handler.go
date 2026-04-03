@@ -15,18 +15,22 @@ type Handler struct {
 	userService            UserService
 	sessionService         driverSessionService
 	locationHistoryService locationHistory
+	rideSrv                rideService
 	log                    *slog.Logger
 	hub                    *ws.Hub
+	driverMatchSRV         driverMatchService
 }
 
-func New(addr string, userService UserService, sessionService driverSessionService, locationHistoryService locationHistory, log *slog.Logger) *Handler {
+func New(addr string, userService UserService, sessionService driverSessionService, locationHistoryService locationHistory, hub *ws.Hub, log *slog.Logger, driverMatchSRV driverMatchService, rideSrv rideService) *Handler {
 	return &Handler{
 		Addr:                   addr,
 		userService:            userService,
 		sessionService:         sessionService,
 		locationHistoryService: locationHistoryService,
 		log:                    log,
-		hub:                    ws.NewWSHub(),
+		hub:                    hub,
+		driverMatchSRV:         driverMatchSRV,
+		rideSrv:                rideSrv,
 	}
 }
 
@@ -37,12 +41,20 @@ func (h *Handler) Router() *http.ServeMux {
 	mux.Handle("/drivers/users/rigister", h.Recovery(h.LogRequest(http.HandlerFunc(h.Register))))
 	mux.Handle("/drivers/users/login", h.Recovery(h.LogRequest(http.HandlerFunc(h.Login))))
 
+	// websocket
+	mux.Handle("/ws/drivers/{driver_id}", http.HandlerFunc(h.ServeWS))
+
 	// sessions
 	mux.Handle("/drivers/{driver_id}/online", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.DriverOnline)))))
 	mux.Handle("/drivers/{driver_id}/offline", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.DriverOffline)))))
 
 	// update location
 	mux.Handle("/drivers/{driver_id}/location", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.UpdateLocation)))))
+
+	// ride
+	mux.Handle("/drivers/{driver_id}/arrived", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.Arrived)))))
+	mux.Handle("/drivers/{driver_id}/start", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.StartRide)))))
+	mux.Handle("/drivers/{driver_id}/complete", h.Recovery(h.LogRequest(h.CheckToken(http.HandlerFunc(h.CompleteRide)))))
 
 	return mux
 }

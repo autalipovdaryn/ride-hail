@@ -5,9 +5,9 @@ import "fmt"
 type Drivers struct {
 	ID            string
 	LicenseNumber string
-	Rate          vehicleType
-	VehicleAttrs  []byte
-	Rating        float32
+	VehicleType   vehicleType
+	VehicleAttrs  Vehicle
+	Rating        float64
 	TotalRides    int
 	TotalEarnings int64
 	Status        driverStatus
@@ -36,12 +36,27 @@ func ParseVehicleType(t string) (vehicleType, error) {
 	}
 }
 
+func ParseDriverStatus(s string) (driverStatus, error) {
+	switch s {
+	case string(DriverStatusAVAILABLE):
+		return DriverStatusAVAILABLE, nil
+	case string(DriverStatusOFFLINE):
+		return DriverStatusOFFLINE, nil
+	case string(DriverStatusBUSY):
+		return DriverStatusBUSY, nil
+	case string(DriverStatusEN_ROUTE):
+		return DriverStatusEN_ROUTE, nil
+	default:
+		return "", fmt.Errorf("invalid driver status: %v", s)
+	}
+}
+
 type Vehicle struct {
-	VehicleMake  string
-	VehicleModel string
-	VehicleColor string
-	VehiclePlate string
-	VehicleYear  int
+	VehicleMake  string `json:"vehicle_make"`
+	VehicleModel string `json:"vehicle_model"`
+	VehicleColor string `json:"vehicle_color"`
+	VehiclePlate string `json:"vehicle_plate"`
+	VehicleYear  int    `json:"vehicle_year"`
 }
 
 type driverStatus string
@@ -51,6 +66,7 @@ const (
 	DriverStatusOFFLINE   driverStatus = "OFFLINE"
 	DriverStatusBUSY      driverStatus = "BUSY"
 	DriverStatusEN_ROUTE  driverStatus = "EN_ROUTE"
+	DriverStatusARRIVED   driverStatus = "ARRIVED"
 )
 
 type vehicleType string
