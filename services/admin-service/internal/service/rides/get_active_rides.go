@@ -1,8 +1,9 @@
 package rides
 
 import (
-	"admin-service/internal/models"
 	"context"
+
+	"admin-service/internal/models"
 )
 
 type repository interface {
@@ -24,7 +25,6 @@ func (s *service) GetActiveRides(
 	ctx context.Context,
 	page, pageSize int,
 ) (*models.ActiveRidesResponse, error) {
-
 	rides, err := s.repo.GetActiveRides(ctx, page, pageSize)
 	if err != nil {
 		return nil, err

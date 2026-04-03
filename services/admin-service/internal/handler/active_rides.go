@@ -8,7 +8,6 @@ import (
 )
 
 func (h *Handler) GetActiveRides(w http.ResponseWriter, r *http.Request) {
-
 	page := 1
 	pageSize := 20
 
@@ -35,7 +34,6 @@ func (h *Handler) GetActiveRides(w http.ResponseWriter, r *http.Request) {
 		page,
 		pageSize,
 	)
-
 	if err != nil {
 		h.log.Error("get active rides error", slog.Any("error", err))
 		http.Error(w, err.Error(), http.StatusInternalServerError)

@@ -2,12 +2,13 @@ package handler
 
 import (
 	"context"
-	"driver-service/internal/ws"
 	"errors"
 	"fmt"
 	"log/slog"
 	"math"
 	"net/http"
+
+	"driver-service/internal/ws"
 )
 
 type Handler struct {

@@ -176,7 +176,7 @@ func (h *Handler) CancelRide(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var resp = struct {
+	resp := struct {
 		RideID      string    `json:"ride_id"`
 		Status      string    `json:"status"`
 		CancelledAt time.Time `json:"cancelled_at"`

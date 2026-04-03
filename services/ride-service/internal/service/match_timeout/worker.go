@@ -5,9 +5,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log/slog"
+	"time"
+
 	"ride-service/internal/models"
 	"ride-service/internal/ws"
-	"time"
 )
 
 type rideRepository interface {
@@ -107,7 +108,6 @@ func (w *matchTimeoutWorker) checkTimeouts(ctx context.Context) {
 
 		if err = w.coordinateRepo.DisableCoordinates(ctx, tx, ride.PickupCoordinateID); err != nil {
 			w.log.Error("error to disable coordinate", slog.String("pickup_coordinate_id", ride.PickupCoordinateID), slog.String("ride_id", ride.ID), slog.Any("error", err))
-
 		}
 
 		if err = w.coordinateRepo.DisableCoordinates(ctx, tx, ride.DestinationCoordinateID); err != nil {

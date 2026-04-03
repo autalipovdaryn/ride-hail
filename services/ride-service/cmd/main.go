@@ -158,7 +158,6 @@ func main() {
 					5,
 					driverStatusService,
 				)
-
 				if err != nil {
 					log.Error("recreate consumer error", slog.Any("error", err))
 					continue
@@ -189,7 +188,6 @@ func main() {
 					5,
 					locationUpdateService,
 				)
-
 				if err != nil {
 					log.Error("recreate consumer error", slog.Any("error", err))
 					continue
@@ -236,7 +234,6 @@ func main() {
 					5,
 					driverResponseService,
 				)
-
 				if err != nil {
 					log.Error("recreate consumer error", slog.Any("error", err))
 					continue

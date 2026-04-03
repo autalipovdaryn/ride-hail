@@ -3,8 +3,6 @@ package drivermatch
 import (
 	"context"
 	"database/sql"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +10,9 @@ import (
 	"math"
 	"sync"
 	"time"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 )
 
 const platformCommission = 0.2
@@ -114,11 +115,11 @@ func (s *service) HandleDriverResponse(driverID string, msg []byte) error {
 		return err
 	}
 
-	var response = models.DriverResponseToRide{
+	response := models.DriverResponseToRide{
 		RideID:   msgFromDriver.RideID,
 		DriverID: driver.ID,
 		Accepted: msgFromDriver.Accepted,
-		//EstimatedArrivalMinutes: ,
+		// EstimatedArrivalMinutes: ,
 		DriverLocation: msgFromDriver.CurrentLocation,
 		DriverInfo: models.DriverInformation{
 			Rating:       driver.Rating,
@@ -155,11 +156,9 @@ func (s *service) HandleDriverResponse(driverID string, msg []byte) error {
 	}
 
 	return nil
-
 }
 
 func (s *service) MatchDriver(ctx context.Context, msgDriverMatch models.MsgDriverMatch) error {
-
 	drivers, err := s.driverRepo.FindNearbyDrivers(ctx, msgDriverMatch.PickupLocation.Lat, msgDriverMatch.PickupLocation.Lon, msgDriverMatch.RideType)
 	if err != nil {
 		return err
@@ -173,7 +172,7 @@ func (s *service) MatchDriver(ctx context.Context, msgDriverMatch models.MsgDriv
 
 	expiresAt := time.Now().Add(30 * time.Second)
 
-	var msgToDrivers = models.MsgToDriver{
+	msgToDrivers := models.MsgToDriver{
 		Type:             "ride_offer",
 		RideID:           msgDriverMatch.RideID,
 		RideNumber:       msgDriverMatch.RideNumber,
@@ -213,14 +212,12 @@ func (s *service) MatchDriver(ctx context.Context, msgDriverMatch models.MsgDriv
 				s.log.Error("driver is not connected", slog.String("driver_id", driver.ID), slog.Any("error", err))
 				return
 			}
-
 		}(driver)
 	}
 
 	wg.Wait()
 
 	return nil
-
 }
 
 func (s *service) cleanupRide(rideID string, expiresAt time.Time) {

@@ -33,7 +33,6 @@ func (r *coordinateRepository) GetPickupLocationByRideID(
 	tx *sql.Tx,
 	rideID string,
 ) (models.Location, error) {
-
 	const op = "repository.coordinates.GetPickupLocationByRideID"
 
 	stmt := `
@@ -64,7 +63,6 @@ func (r *coordinateRepository) GetCurrentCoordinates(
 	tx *sql.Tx,
 	driverId string,
 ) (*models.Coordinates, error) {
-
 	const op = "repository.coordinates.GetCurrentCoordinates"
 
 	stmt := `
@@ -80,7 +78,6 @@ func (r *coordinateRepository) GetCurrentCoordinates(
 
 	err := tx.QueryRowContext(ctx, stmt, driverId).
 		Scan(&c.ID, &c.Latitude, &c.Longitude)
-
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil

@@ -1,9 +1,10 @@
 package overview
 
 import (
-	"admin-service/internal/models"
 	"context"
 	"database/sql"
+
+	"admin-service/internal/models"
 )
 
 type repository struct {
@@ -79,7 +80,6 @@ SELECT
 		&m.AverageRideDurationMinutes,
 		&m.CancellationRate,
 	)
-
 	if err != nil {
 		return models.Metrics{}, err
 	}
@@ -146,7 +146,6 @@ LIMIT 5
 			&h.ActiveRides,
 			&h.WaitingDrivers,
 		)
-
 		if err != nil {
 			return nil, err
 		}

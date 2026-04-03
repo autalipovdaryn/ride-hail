@@ -9,9 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
-	"sync"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 )
@@ -174,12 +175,10 @@ func (c *DriverStatusConsumer) ListenAndServe(ctx context.Context) error {
 				}
 
 				_ = m.Ack(false)
-
 			}(msg)
 
 		}
 	}
-
 }
 
 func (c *DriverStatusConsumer) HandleDriverStatus(ctx context.Context, msg amqp.Delivery) error {

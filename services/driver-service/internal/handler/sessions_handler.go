@@ -2,12 +2,13 @@ package handler
 
 import (
 	"context"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 )
 
 type driverSessionService interface {
@@ -75,7 +76,6 @@ func (h *Handler) DriverOffline(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-
 }
 
 func (h *Handler) DriverOnline(w http.ResponseWriter, r *http.Request) {
@@ -123,7 +123,7 @@ func (h *Handler) DriverOnline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var resp = struct {
+	resp := struct {
 		Status    string `json:"status"`
 		SessionId string `json:"session_id"`
 		Msg       string `json:"message"`
@@ -140,5 +140,4 @@ func (h *Handler) DriverOnline(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-
 }

@@ -3,9 +3,10 @@ package driversession
 import (
 	"context"
 	"database/sql"
+	"fmt"
+
 	errs "driver-service/internal/errors"
 	"driver-service/internal/models"
-	"fmt"
 )
 
 type driverRepository interface {
@@ -140,5 +141,4 @@ func (s *service) Online(ctx context.Context, driverId string, lat, lon float64)
 	}
 
 	return sessionId, nil
-
 }

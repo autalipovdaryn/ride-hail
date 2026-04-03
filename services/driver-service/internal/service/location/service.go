@@ -3,13 +3,14 @@ package location
 import (
 	"context"
 	"database/sql"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"time"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 )
 
 type coordinateRepository interface {
@@ -48,7 +49,6 @@ func NewService(db *sql.DB, coordinateRepo coordinateRepository, locationRepo lo
 }
 
 func (s *service) UpdateDriverLocationWS(ctx context.Context, driverId, rideId string, lat, lon, acc, speed, headingDegrees float64) (string, error) {
-
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{
 		Isolation: sql.LevelReadCommitted,
 	})
@@ -77,7 +77,7 @@ func (s *service) UpdateDriverLocationWS(ctx context.Context, driverId, rideId s
 		}
 	}
 
-	//internal
+	// internal
 	if err := s.coordinateRepo.UpdateCoordinatesToNotCurrent(ctx, tx, driverId); err != nil {
 		return "", err
 	}
@@ -92,7 +92,7 @@ func (s *service) UpdateDriverLocationWS(ctx context.Context, driverId, rideId s
 		IsCurrent: true,
 	}
 
-	//internal
+	// internal
 	coordinateId, err := s.coordinateRepo.SetCoordinates(ctx, tx, c)
 	if err != nil {
 		if errors.Is(err, errs.ErrDuplicateCurrentLocation) {
@@ -160,7 +160,6 @@ func (s *service) UpdateDriverLocationWS(ctx context.Context, driverId, rideId s
 }
 
 func (s *service) UpdateDriverLocationApi(ctx context.Context, driverId string, lat, lon, acc, speed, headingDegrees float64) (string, error) {
-
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{
 		Isolation: sql.LevelReadCommitted,
 	})
@@ -242,7 +241,6 @@ func (s *service) UpdateDriverLocationApi(ctx context.Context, driverId string, 
 }
 
 func distanceMeters(lat1, lon1, lat2, lon2 float64) float64 {
-
 	const earthRadius = 6371000 // meters
 
 	dLat := toRadians(lat2 - lat1)

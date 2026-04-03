@@ -1,9 +1,10 @@
 package rides
 
 import (
-	"admin-service/internal/models"
 	"context"
 	"database/sql"
+
+	"admin-service/internal/models"
 )
 
 type repository struct {
@@ -17,7 +18,6 @@ func NewRepository(db *sql.DB) *repository {
 }
 
 func (r *repository) GetActiveRidesCount(ctx context.Context) (int, error) {
-
 	const query = `
 SELECT COUNT(*)
 FROM rides
@@ -44,7 +44,6 @@ func (r *repository) GetActiveRides(
 	ctx context.Context,
 	page, pageSize int,
 ) ([]models.ActiveRide, error) {
-
 	offset := (page - 1) * pageSize
 
 	const query = `
@@ -114,7 +113,6 @@ LIMIT $1 OFFSET $2
 			&ride.DistanceCompletedKM,
 			&ride.DistanceRemainingKM,
 		)
-
 		if err != nil {
 			return nil, err
 		}

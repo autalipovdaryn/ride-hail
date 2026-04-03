@@ -3,11 +3,12 @@ package session
 import (
 	"context"
 	"database/sql"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"errors"
 	"fmt"
 	"time"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 )
 
 type repository struct {

@@ -9,15 +9,15 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
-	"sync"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
-//location_updates_ride	location_fanout	N/A (fanout)	Location updates for ride service
-
+// location_updates_ride	location_fanout	N/A (fanout)	Location updates for ride service
 const (
 	ExchangeNameLocationFanout = "location_fanout"
 )
@@ -170,12 +170,10 @@ func (c *LocationUpdateConsumer) ListenAndServe(ctx context.Context) error {
 				}
 
 				_ = m.Ack(false)
-
 			}(msg)
 
 		}
 	}
-
 }
 
 func (c *LocationUpdateConsumer) HandleLocationUpdate(ctx context.Context, msg amqp.Delivery) error {

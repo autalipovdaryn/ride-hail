@@ -3,12 +3,13 @@ package ride
 import (
 	"context"
 	"database/sql"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"encoding/json"
 	"fmt"
 	"math"
 	"time"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 )
 
 const platformCommission = 0.2
@@ -93,9 +94,11 @@ func fareToInt(price float64) int64 {
 	// }
 	return int64(math.Round(price * 100))
 }
+
 func CalculateDriverEarnings(fare float64) float64 {
 	return fare * (1 - platformCommission)
 }
+
 func (s *service) CompleteRide(ctx context.Context, driverID, rideID string, distanceKM, durationMin float64) (float64, error) {
 	driverStatusToRide := models.DriverStatusToRide{
 		DriverID:  driverID,
@@ -106,7 +109,6 @@ func (s *service) CompleteRide(ctx context.Context, driverID, rideID string, dis
 
 	payload, err := json.Marshal(driverStatusToRide)
 	if err != nil {
-
 	}
 
 	routingKey := fmt.Sprintf("driver.status.%s", driverID)
@@ -127,13 +129,13 @@ func (s *service) CompleteRide(ctx context.Context, driverID, rideID string, dis
 	}()
 
 	// TODO: get driver status
-	//internal, not found
+	// internal, not found
 	driverStatus, err := s.driverRepo.GetDriverStatus(ctx, tx, driverID)
 	if err != nil {
 		return 0, err
 	}
 
-	//invalid driver status
+	// invalid driver status
 	if driverStatus != string(models.DriverStatusBUSY) {
 		return 0, errs.ErrInvalidDriverStatus
 	}
@@ -144,12 +146,12 @@ func (s *service) CompleteRide(ctx context.Context, driverID, rideID string, dis
 		return 0, err
 	}
 
-	//internal
+	// internal
 	if err = s.outboxRepo.InsertOutboxEvent(ctx, tx, outbox); err != nil {
 		return 0, err
 	}
 
-	//internal, not found
+	// internal, not found
 	vt, err := s.driverRepo.GetVehicleTypeFromRides(ctx, tx, rideID)
 	if err != nil {
 		return 0, err
@@ -178,7 +180,6 @@ func (s *service) CompleteRide(ctx context.Context, driverID, rideID string, dis
 	}
 
 	return driverEarningsFloat, nil
-
 }
 
 func (s *service) StartRide(ctx context.Context, driverID, rideID string) error {
@@ -191,7 +192,6 @@ func (s *service) StartRide(ctx context.Context, driverID, rideID string) error 
 
 	payload, err := json.Marshal(driverStatusToRide)
 	if err != nil {
-
 	}
 
 	routingKey := fmt.Sprintf("driver.status.%s", driverID)
@@ -215,13 +215,13 @@ func (s *service) StartRide(ctx context.Context, driverID, rideID string) error 
 		return err
 	}
 
-	//internal, not found
+	// internal, not found
 	driverStatus, err := s.driverRepo.GetDriverStatus(ctx, tx, driverID)
 	if err != nil {
 		return err
 	}
 
-	//invalid driver status
+	// invalid driver status
 	if driverStatus != string(models.DriverStatusARRIVED) {
 		return errs.ErrInvalidDriverStatus
 	}
@@ -232,7 +232,7 @@ func (s *service) StartRide(ctx context.Context, driverID, rideID string) error 
 		return err
 	}
 
-	//internal
+	// internal
 	if err = s.outboxRepo.InsertOutboxEvent(ctx, tx, outbox); err != nil {
 		return err
 	}
@@ -242,7 +242,6 @@ func (s *service) StartRide(ctx context.Context, driverID, rideID string) error 
 	}
 
 	return nil
-
 }
 
 func (s *service) DriverArrived(ctx context.Context, driverID, rideID string) error {
@@ -255,7 +254,6 @@ func (s *service) DriverArrived(ctx context.Context, driverID, rideID string) er
 
 	payload, err := json.Marshal(driverStatusToRide)
 	if err != nil {
-
 	}
 
 	routingKey := fmt.Sprintf("driver.status.%s", driverID)
@@ -279,13 +277,13 @@ func (s *service) DriverArrived(ctx context.Context, driverID, rideID string) er
 		return err
 	}
 
-	//internal, not found
+	// internal, not found
 	driverStatus, err := s.driverRepo.GetDriverStatus(ctx, tx, driverID)
 	if err != nil {
 		return err
 	}
 
-	//invalid driver status
+	// invalid driver status
 	if driverStatus != string(models.DriverStatusEN_ROUTE) {
 		return errs.ErrInvalidDriverStatus
 	}
@@ -296,7 +294,7 @@ func (s *service) DriverArrived(ctx context.Context, driverID, rideID string) er
 		return err
 	}
 
-	//internal
+	// internal
 	if err = s.outboxRepo.InsertOutboxEvent(ctx, tx, outbox); err != nil {
 		return err
 	}

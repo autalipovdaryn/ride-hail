@@ -2,12 +2,13 @@ package handler
 
 import (
 	"context"
-	errs "driver-service/internal/errors"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"time"
+
+	errs "driver-service/internal/errors"
 )
 
 type locationHistory interface {
@@ -81,5 +82,4 @@ func (h *Handler) UpdateLocation(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-
 }

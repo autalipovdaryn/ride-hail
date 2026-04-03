@@ -3,12 +3,13 @@ package ridestatus
 import (
 	"context"
 	"database/sql"
-	"driver-service/internal/models"
-	"driver-service/internal/ws"
 	"encoding/json"
 	"fmt"
 	"log/slog"
 	"time"
+
+	"driver-service/internal/models"
+	"driver-service/internal/ws"
 )
 
 type driverRepository interface {
@@ -67,7 +68,6 @@ func (s *service) HandleRideStatus(ctx context.Context, msg models.RideStatus) e
 
 	payload, err := json.Marshal(driverStatusToRide)
 	if err != nil {
-
 	}
 
 	routingKey := fmt.Sprintf("driver.status.%s", msg.DriverID)

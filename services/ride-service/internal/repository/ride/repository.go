@@ -36,7 +36,6 @@ func (r *rideRepository) PassengerIDRideStatus(ctx context.Context, tx *sql.Tx, 
 		return "", "", fmt.Errorf("%s: %w", op, err)
 	}
 	return passengerID, status, nil
-
 }
 
 func (r *rideRepository) CompleteRide(ctx context.Context, tx *sql.Tx, rideID string) (passengerID string, rideNumber string, err error) {

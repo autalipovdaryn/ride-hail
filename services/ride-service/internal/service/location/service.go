@@ -6,9 +6,10 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math"
+	"time"
+
 	"ride-service/internal/models"
 	"ride-service/internal/ws"
-	"time"
 )
 
 type coordinateRepository interface {
@@ -69,7 +70,7 @@ func (s *service) HandleLocationUpdate(ctx context.Context, msg models.LocationU
 		return nil
 	}
 
-	//internal not found
+	// internal not found
 	pickup, err := s.coordinateRepo.GetPickupLocationByRideID(ctx, tx, msg.RideID)
 	if err != nil {
 		return err

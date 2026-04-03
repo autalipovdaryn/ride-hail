@@ -1,6 +1,16 @@
 package main
 
 import (
+	"context"
+	"database/sql"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
 	"admin-service/internal/config"
 	"admin-service/internal/handler"
 	"admin-service/internal/logger"
@@ -11,15 +21,6 @@ import (
 	"admin-service/internal/service/auth"
 	overviewSrv "admin-service/internal/service/overview"
 	ridesSrv "admin-service/internal/service/rides"
-	"context"
-	"database/sql"
-	"fmt"
-	"log/slog"
-	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )

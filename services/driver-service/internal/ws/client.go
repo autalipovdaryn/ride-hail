@@ -2,13 +2,14 @@ package ws
 
 import (
 	"context"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"sync"
 	"time"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 
 	"github.com/gorilla/websocket"
 )
@@ -94,7 +95,6 @@ func (c *Client) sendErr(t string, msg string) {
 
 func (c *Client) ReadPump() {
 	defer func() {
-
 		c.Close()
 
 		c.log.Info("client disconnected", slog.String("driver_id", c.driverID))

@@ -1,8 +1,9 @@
 package ws
 
 import (
-	errs "driver-service/internal/errors"
 	"sync"
+
+	errs "driver-service/internal/errors"
 )
 
 type Hub struct {
@@ -25,7 +26,6 @@ func (h *Hub) Register(client *Client) {
 	}
 
 	h.clients[client.driverID] = client
-
 }
 
 func (h *Hub) Unregister(client *Client) {

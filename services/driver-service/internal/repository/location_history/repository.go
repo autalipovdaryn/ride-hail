@@ -3,8 +3,9 @@ package locationhistory
 import (
 	"context"
 	"database/sql"
-	"driver-service/internal/models"
 	"fmt"
+
+	"driver-service/internal/models"
 )
 
 type repository struct {

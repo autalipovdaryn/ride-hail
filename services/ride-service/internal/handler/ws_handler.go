@@ -4,10 +4,11 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"ride-service/internal/models"
-	"ride-service/internal/ws"
 	"strings"
 	"time"
+
+	"ride-service/internal/models"
+	"ride-service/internal/ws"
 
 	"github.com/gorilla/websocket"
 )
@@ -59,7 +60,6 @@ type authMessage struct {
 // }
 
 func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
-
 	// ws://{host}/ws/passengers/{passenger_id}
 
 	passengerID := r.PathValue("passenger_id")
@@ -87,7 +87,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	conn.SetReadDeadline(time.Now().Add(authTimeout))
 	_, msg, err := conn.ReadMessage()
 	if err != nil {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "authentication timeout or failed to read message",
 		}
@@ -107,7 +107,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	var authMsg authMessage
 
 	if err = json.Unmarshal(msg, &authMsg); err != nil {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid message format",
 		}
@@ -125,7 +125,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if authMsg.Type != "auth" {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid message format",
 		}
@@ -147,7 +147,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 
 	passengerIdFromToken, role, err := h.userService.CheckToken(tokenStr)
 	if err != nil {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid token",
 		}
@@ -165,7 +165,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if role != models.UserRolePASSENGER {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid ROLE",
 		}
@@ -183,7 +183,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if passengerIdFromToken != passengerID {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid ID",
 		}
@@ -206,7 +206,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	h.hub.Register(client)
 	registered = true
 
-	var successMessage = errMessage{
+	successMessage := errMessage{
 		Type:    "auth_success",
 		Message: "authenticated successfully",
 	}

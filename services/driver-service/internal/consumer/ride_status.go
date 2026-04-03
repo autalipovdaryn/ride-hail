@@ -2,13 +2,14 @@ package consumer
 
 import (
 	"context"
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 )
@@ -169,12 +170,10 @@ func (c *RideStatusConsumer) ListenAndServe(ctx context.Context) error {
 				}
 
 				_ = m.Ack(false)
-
 			}(msg)
 
 		}
 	}
-
 }
 
 func (c *RideStatusConsumer) HandleRideStatus(ctx context.Context, msg amqp.Delivery) error {

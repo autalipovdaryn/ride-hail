@@ -1,9 +1,10 @@
 package ws
 
 import (
-	errs "ride-service/internal/errors"
 	"sync"
 	"time"
+
+	errs "ride-service/internal/errors"
 )
 
 type Hub struct {
@@ -26,7 +27,6 @@ func (h *Hub) Register(client *Client) {
 	}
 
 	h.clients[client.passengerID] = client
-
 }
 
 func (h *Hub) Unregister(client *Client) {

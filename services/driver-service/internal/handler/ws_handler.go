@@ -1,15 +1,16 @@
 package handler
 
 import (
-	errs "driver-service/internal/errors"
-	"driver-service/internal/models"
-	"driver-service/internal/ws"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
 	"time"
+
+	errs "driver-service/internal/errors"
+	"driver-service/internal/models"
+	"driver-service/internal/ws"
 
 	"github.com/gorilla/websocket"
 )
@@ -66,7 +67,6 @@ type authMessage struct {
 // }
 
 func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
-
 	// ws://{host}/ws/drivers/{driver_id}
 
 	driverID := r.PathValue("driver_id")
@@ -94,7 +94,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	conn.SetReadDeadline(time.Now().Add(authTimeout))
 	_, msg, err := conn.ReadMessage()
 	if err != nil {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "authentication timeout or failed to read message",
 		}
@@ -114,7 +114,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	var authMsg authMessage
 
 	if err = json.Unmarshal(msg, &authMsg); err != nil {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid message format",
 		}
@@ -132,7 +132,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if authMsg.Type != "auth" {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid message format",
 		}
@@ -154,7 +154,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 
 	driverIdFromToken, role, err := h.userService.CheckToken(tokenStr)
 	if err != nil {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid token",
 		}
@@ -172,7 +172,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if role != models.UserRoleDRIVER {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid ROLE",
 		}
@@ -190,7 +190,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if driverIdFromToken != driverID {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "invalid ID",
 		}
@@ -212,7 +212,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	status, err := h.sessionService.CheckDriverStatus(r.Context(), driverID)
 	if err != nil {
 		if errors.Is(err, errs.ErrNotFound) {
-			var errMessage = errMessage{
+			errMessage := errMessage{
 				Type:    "auth",
 				Message: "you need to log-in",
 			}
@@ -228,7 +228,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 			time.Sleep(1 * time.Second)
 			return
 		}
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "internal server error",
 		}
@@ -246,7 +246,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if status == string(models.DriverStatusOFFLINE) {
-		var errMessage = errMessage{
+		errMessage := errMessage{
 			Type:    "auth",
 			Message: "you need to be online",
 		}
@@ -267,7 +267,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	h.hub.Register(client)
 	registered = true
 
-	var successMessage = errMessage{
+	successMessage := errMessage{
 		Type:    "auth_success",
 		Message: "authenticated successfully",
 	}

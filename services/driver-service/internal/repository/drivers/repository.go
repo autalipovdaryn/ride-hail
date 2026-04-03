@@ -137,7 +137,6 @@ func (r *repository) FindNearbyDrivers(
 	lon float64,
 	vehicleType string,
 ) ([]models.NearbyDriver, error) {
-
 	const op = "repository.Driver.FindNearbyDrivers"
 
 	query := `

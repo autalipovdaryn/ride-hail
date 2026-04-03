@@ -72,7 +72,6 @@ func (c *Client) sendErr(t string, msg string) {
 
 func (c *Client) ReadPump() {
 	defer func() {
-
 		c.Close()
 
 		c.log.Info("client disconnected", slog.String("passenger_id", c.passengerID))

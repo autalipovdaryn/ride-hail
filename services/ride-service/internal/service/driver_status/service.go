@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log/slog"
+
 	errs "ride-service/internal/errors"
 	"ride-service/internal/models"
 	"ride-service/internal/ws"
@@ -50,7 +51,6 @@ func NewService(db *sql.DB, rideRepo rideRepository, rideEventRepo rideEventRepo
 }
 
 func (s *service) HandleDriverStatus(ctx context.Context, msg models.DriverStatus) error {
-
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err

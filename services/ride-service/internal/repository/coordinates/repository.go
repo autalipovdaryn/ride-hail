@@ -23,7 +23,6 @@ func (r *coordinateRepository) GetPickupLocationByRideID(
 	tx *sql.Tx,
 	rideID string,
 ) (models.Location, error) {
-
 	const op = "repository.coordinates.GetPickupLocationByRideID"
 
 	stmt := `

@@ -1,9 +1,10 @@
 package overview
 
 import (
-	"admin-service/internal/models"
 	"context"
 	"time"
+
+	"admin-service/internal/models"
 )
 
 type repository interface {
@@ -23,7 +24,6 @@ func NewService(repo repository) *service {
 }
 
 func (s *service) GetOverview(ctx context.Context) (*models.OverviewResponse, error) {
-
 	metrics, err := s.repo.GetMetrics(ctx)
 	if err != nil {
 		return nil, err

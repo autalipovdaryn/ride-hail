@@ -6,9 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"time"
+
 	"ride-service/internal/models"
 	"ride-service/internal/ws"
-	"time"
 )
 
 type rideRepository interface {
@@ -48,7 +49,6 @@ func NewService(db *sql.DB, rideRepo rideRepository, rideEventRepo rideEventRepo
 }
 
 func (s *service) HandleDriverResponse(ctx context.Context, msg models.DriverResponse) error {
-
 	body, err := json.Marshal(map[string]string{
 		"old_status": string(models.RideStatusREQUESTED),
 		"new_status": string(models.RideStatusMATCHED),
