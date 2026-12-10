@@ -70,20 +70,17 @@ func main() {
 		Heartbeat: 10 * time.Second,
 	})
 	if err != nil {
-		log.Error("RabbitMQ connection faield", slog.Any("action", "rabbitmq_connection_failed"), slog.Any("error", err))
+		log.Error("RabbitMQ connection failed", slog.Any("action", "rabbitmq_connection_failed"), slog.Any("error", err))
 		os.Exit(1)
 	}
 	defer conn.Close()
 	log.Info("RabbitMQ connection", slog.Any("action", "rabbit_connected"))
 
-	// TODO: init publisher
 	pub, err := publisher.New(conn)
 	if err != nil {
 		log.Error("Init publisher error", slog.Any("error", err), slog.String("stack", string(debug.Stack())))
 		os.Exit(1)
 	}
-
-	// TODO: init consumer
 
 	userRepository := users.NewUserRepository(db)
 	jwt := provider.NewJwtProvider(secret, 15*time.Minute)
